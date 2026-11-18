@@ -1,7 +1,8 @@
+import { CandidateDetailSheet } from '@/app/candidates/_components/candidate-detail-sheet';
 import { RejectDialog } from '@/components/reject-dialog';
-import type { Job } from '@/store';
+import type { Candidate, Job } from '@/store';
 import { DndContext, DragOverlay, rectIntersection } from '@dnd-kit/core';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useBoardReject } from '../_hooks/use-board-reject';
 import { isIneligibleRejection } from '../_utils/job-candidates';
 import { usePipelineBoardData } from '../_hooks/use-pipeline-board-data';
@@ -19,7 +20,9 @@ interface JobPipelineBoardProps {
 }
 
 export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
-  const navigate = useNavigate();
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(
+    null
+  );
   const { applications, candidates, loading } = usePipelineBoardData(job._id);
 
   const jobApplications = applications.filter(
@@ -42,8 +45,6 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
   // direct-apply approvals) default to the first stage so they stay visible.
   const dnd = usePipelineBoardDnd(pairs, stages[0]?._id);
   const rejectFlow = useBoardReject(applications);
-
-  const openCandidate = (id: string) => navigate(`/ats/candidates/${id}`);
 
   if (stages.length === 0) {
     return (
@@ -72,7 +73,7 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
               pairs={pairs.filter(
                 p => (dnd.stageMap[p.application._id] ?? '') === stage._id
               )}
-              onOpen={c => openCandidate(c._id)}
+              onOpen={setSelectedCandidate}
               onDelete={(pair, e) => {
                 e.stopPropagation();
                 rejectFlow.setTarget(pair);
@@ -82,7 +83,7 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
           {rejectedPairs.length > 0 && (
             <RejectedColumn
               pairs={rejectedPairs}
-              onOpen={c => openCandidate(c._id)}
+              onOpen={setSelectedCandidate}
             />
           )}
           <div className="w-4 shrink-0" />
@@ -113,6 +114,14 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
         hasOtherLiveApplication={rejectFlow.otherLiveApplicationCount > 0}
         submitting={rejectFlow.rejecting}
         onConfirm={rejectFlow.reject}
+      />
+
+      <CandidateDetailSheet
+        candidate={selectedCandidate}
+        open={!!selectedCandidate}
+        onOpenChange={open => {
+          if (!open) setSelectedCandidate(null);
+        }}
       />
     </div>
   );

@@ -4,7 +4,6 @@ import LoginPage from '@/app/auth/login/page';
 import ResetPasswordPage from '@/app/auth/reset-password/page';
 import VerifyEmailPage from '@/app/auth/verify-email/page';
 import CalendarPage from '@/app/calendar/page';
-import CandidateDetailPage from '@/app/candidates/[id]/page';
 import CandidatesPage from '@/app/candidates/page';
 import CandidateQuickImportPage from '@/app/candidates/quick-import/page';
 import CareersApplyPage from '@/app/careers/[id]/apply/page';
@@ -98,7 +97,6 @@ export const router = createBrowserRouter([
                 path: 'candidates/quick-import',
                 element: <CandidateQuickImportPage />,
               },
-              { path: 'candidates/:id', element: <CandidateDetailPage /> },
               { path: 'talent-pool', element: <TalentPoolPage /> },
               { path: 'hired', element: <HiredPage /> },
               {

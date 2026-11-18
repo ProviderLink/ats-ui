@@ -18,7 +18,7 @@ const DASHBOARD_PATH = '/ats/dashboard';
 
 function afterLoginPath(requested?: string): string {
   if (!requested) return DASHBOARD_PATH;
-  // '/ats/candidates/123' -> ['candidates', '123']: more than one segment
+  // '/ats/jobs/123' -> ['jobs', '123']: more than one segment
   // under /ats means a specific record or sub-page, not a section landing page.
   const segments = requested.replace(/^\/ats\/?/, '').split('/').filter(Boolean);
   return segments.length > 1 ? requested : DASHBOARD_PATH;
