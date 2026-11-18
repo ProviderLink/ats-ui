@@ -1,3 +1,4 @@
+import { SalaryConversionPanel } from '@/components/salary-conversion-panel';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import type { Candidate } from '@/store/types';
@@ -20,8 +21,12 @@ export function TalentPoolAdditionalInfo({
         <SectionLabel>Additional Info</SectionLabel>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <Salary label="Current Salary (PHP)" symbol="₱" value={c.currentSalaryPHP} />
-          <Salary label="Current Salary (USD)" symbol="$" value={c.currentSalaryUSD} />
+          <Salary label="Current Salary (USD, as entered)" symbol="$" value={c.currentSalaryUSD} />
         </div>
+        <SalaryConversionPanel
+          php={c.currentSalaryPHP}
+          usdStated={c.currentSalaryUSD}
+        />
         <div className="flex flex-col gap-1">
           <span className="text-xs text-muted-foreground">
             Reason for Leaving

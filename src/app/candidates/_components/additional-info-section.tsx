@@ -1,3 +1,4 @@
+import { SalaryConversionPanel } from '@/components/salary-conversion-panel';
 import { Separator } from '@/components/ui/separator';
 import type { Candidate } from '@/store/types';
 import { MapPinIcon } from 'lucide-react';
@@ -52,7 +53,7 @@ export function AdditionalInfoSection({ candidate: c }: { candidate: Candidate }
           {c.currentSalaryUSD != null && (
             <div className="flex flex-col gap-1">
               <span className="text-xs text-muted-foreground">
-                Current Salary (USD)
+                Current Salary (USD, as entered)
               </span>
               <span className="font-medium">
                 ${c.currentSalaryUSD.toLocaleString()}
@@ -60,6 +61,10 @@ export function AdditionalInfoSection({ candidate: c }: { candidate: Candidate }
             </div>
           )}
         </div>
+        <SalaryConversionPanel
+          php={c.currentSalaryPHP}
+          usdStated={c.currentSalaryUSD}
+        />
         {c.reasonForLeaving && (
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted-foreground">
