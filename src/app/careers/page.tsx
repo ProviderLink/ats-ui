@@ -13,13 +13,33 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CareersDoodles } from './_components/careers-doodles';
 
+const BLOCK_TAGS = 'p, li, div, br, ul, ol, blockquote, tr, td, th, pre';
+
+function blockText(body: HTMLElement): string {
+  // textContent joins adjacent blocks with no gap ("OVERVIEWWe are"), so put a
+  // space after every block element first.
+  body.querySelectorAll(BLOCK_TAGS).forEach(el => el.after(' '));
+  return body.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
+/**
+ * Card excerpt from the job's HTML description. Section headings ("POSITION
+ * OVERVIEW") are skipped, since they add nothing to a 3-line preview; if a
+ * description is only headings, they are kept.
+ */
 function plainText(html: string): string {
-  return (
-    new DOMParser()
-      .parseFromString(html, 'text/html')
-      .body.textContent?.replace(/\s+/g, ' ')
-      .trim() ?? ''
-  );
+  const parse = () => new DOMParser().parseFromString(html, 'text/html').body;
+
+  const body = parse();
+  body.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(h => h.remove());
+  const text = blockText(body);
+  if (text) return text;
+
+  const withHeadings = parse();
+  withHeadings
+    .querySelectorAll('h1, h2, h3, h4, h5, h6')
+    .forEach(h => h.after(' '));
+  return blockText(withHeadings);
 }
 
 export default function CareersPage() {
@@ -176,7 +196,7 @@ function JobCard({ job }: { job: Job }) {
     >
       <h2 className="font-heading text-xl font-medium">{job.title}</h2>
       {excerpt && (
-        <p className="line-clamp-3 max-w-xl text-base text-neutral-500">
+        <p className="line-clamp-3 text-base text-neutral-500">
           {excerpt}
         </p>
       )}
