@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { jobStatusLabel } from '@/lib/job-format';
+import { jobStatusLabel, jobStatusTransitions } from '@/lib/job-format';
 import { JOB_STATUS_VARIANT } from '@/lib/status-styles';
 import type { JobStatus } from '@/store';
 import { ChevronDownIcon } from 'lucide-react';
@@ -42,7 +42,7 @@ export function JobStatusMenu({ status, disabled, onChange }: JobStatusMenuProps
       <DropdownMenuContent align="start" className="w-44">
         <DropdownMenuLabel className="text-xs">Change Status</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {(Object.keys(jobStatusLabel) as JobStatus[]).map(s => (
+        {[status, ...jobStatusTransitions[status]].map(s => (
           <DropdownMenuItem
             key={s}
             disabled={s === status}

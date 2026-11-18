@@ -42,6 +42,14 @@ export const jobStatusLabel: Record<JobStatus, string> = {
   closed: 'Closed',
 };
 
+// Mirrors ALLOWED_TRANSITIONS in backend job.service.ts — keep in sync.
+export const jobStatusTransitions: Record<JobStatus, JobStatus[]> = {
+  draft: ['open'],
+  open: ['on_hold', 'closed'],
+  on_hold: ['open', 'closed'],
+  closed: ['open'],
+};
+
 const salaryPeriodLabel: Record<SalaryPeriod, string> = {
   hourly: 'hour',
   daily: 'day',
