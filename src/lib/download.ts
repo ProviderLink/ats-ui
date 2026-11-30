@@ -1,4 +1,4 @@
-import { getAuthToken, isApiUrl } from './api-client';
+import { fetchFile } from './api-client';
 
 /**
  * Sanitize a filename for the `download` attribute.
@@ -29,13 +29,9 @@ export async function downloadFileWithAuth(
   url: string,
   filename: string
 ): Promise<void> {
-  const headers: Record<string, string> = {};
-  const token = getAuthToken();
-  // Only our own API gets the token; file hosts (Cloudinary) and any other
-  // URL must never receive it.
-  if (token && isApiUrl(url)) headers['Authorization'] = `Bearer ${token}`;
-
-  const res = await fetch(url, { headers });
+  // Only our own API gets the token (refreshed once on a 401); file hosts and
+  // any other URL never receive it.
+  const res = await fetchFile(url);
   if (!res.ok) throw new Error(`Download failed: ${res.status}`);
 
   const blob = await res.blob();

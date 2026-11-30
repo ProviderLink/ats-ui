@@ -140,6 +140,22 @@ export async function refreshAccessToken(): Promise<boolean> {
 }
 
 /**
+ * Fetch a file (resume, portfolio) by its URL. Our own API gets the login
+ * token, and on a 401 the token is refreshed once and the request retried,
+ * like every other API call. Any other URL (e.g. an external file host) never
+ * receives the token and is fetched as is.
+ */
+export async function fetchFile(url: string): Promise<Response> {
+  if (!isApiUrl(url)) return fetch(url);
+  const request = () => fetch(url, { headers: authHeaders() });
+  // A refresh already in flight: wait for it so we don't send a dead token.
+  if (_refreshPromise) await refreshAccessToken();
+  const res = await request();
+  if (res.status !== 401) return res;
+  return (await refreshAccessToken()) ? request() : res;
+}
+
+/**
  * Execute a fetch factory. On 401 → attempt one silent token refresh, then retry.
  * If refresh also fails, call onUnauthorized and throw.
  */
