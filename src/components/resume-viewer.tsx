@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { getAuthToken, isApiUrl } from '@/lib/api-client';
+import { fetchFile } from '@/lib/api-client';
 import { downloadFileWithAuth } from '@/lib/download';
 import {
   DOCX_CLASS,
@@ -113,14 +113,9 @@ export function ResumeViewer({
       if (host) host.replaceChildren();
 
       try {
-        const headers: Record<string, string> = {};
-        const token = getAuthToken();
-        // Only our own API gets the token, never a stored resume URL.
-        if (token && isApiUrl(url)) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        const res = await fetch(url, { headers });
+        // Only our own API gets the token (refreshed once if it has
+        // expired), never a stored resume URL on another host.
+        const res = await fetchFile(url);
         if (!res.ok) throw new Error(`Failed: ${res.status}`);
 
         const rawBlob = await res.blob();
