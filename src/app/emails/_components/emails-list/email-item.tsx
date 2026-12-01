@@ -1,7 +1,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { Email } from '@/store/types';
-import { Trash2Icon } from 'lucide-react';
+import { PaperclipIcon, Trash2Icon } from 'lucide-react';
 import { formatShortDate } from '../../_utils/format-short-date';
 import { isExternalEmail } from '../../_utils/is-external-email';
 import { DirectionIcon } from '../direction-icon';
@@ -29,6 +29,8 @@ export function EmailItem({
   const contactAddress = isOut ? email.to[0] : email.from;
   const date = email.sentAt ?? email.receivedAt ?? email.createdAt;
   const snippet = (email.bodyText ?? '').replace(/\n+/g, ' ').slice(0, 100);
+  const attachmentCount = email.attachments?.length ?? 0;
+  const attachmentLabel = `${attachmentCount} attachment${attachmentCount > 1 ? 's' : ''}`;
 
   return (
     <div
@@ -65,7 +67,16 @@ export function EmailItem({
               )}
               {email.subject}
             </p>
-            <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground whitespace-nowrap shrink-0">
+              {attachmentCount > 0 && (
+                <PaperclipIcon
+                  className="size-3.5"
+                  role="img"
+                  aria-label={attachmentLabel}
+                >
+                  <title>{attachmentLabel}</title>
+                </PaperclipIcon>
+              )}
               {formatShortDate(date)}
             </span>
           </div>
