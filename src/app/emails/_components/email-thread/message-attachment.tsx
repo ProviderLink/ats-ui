@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { formatFileSize } from '@/lib/utils';
 import type { EmailAttachment } from '@/store/types';
 import { DownloadIcon, FileIcon } from 'lucide-react';
+import { downloadEmailAttachment } from '../../_utils/download-attachment';
 
 export function MessageAttachment({
   attachment,
@@ -17,14 +18,13 @@ export function MessageAttachment({
           {formatFileSize(attachment.size)}
         </p>
       </div>
-      <Button variant="ghost" size="icon-sm" asChild>
-        <a
-          href={attachment.url}
-          download={attachment.filename}
-          aria-label={`Download ${attachment.filename}`}
-        >
-          <DownloadIcon className="size-4" />
-        </a>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => downloadEmailAttachment(attachment)}
+        aria-label={`Download ${attachment.filename}`}
+      >
+        <DownloadIcon className="size-4" />
       </Button>
     </div>
   );
