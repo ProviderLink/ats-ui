@@ -41,6 +41,11 @@ export interface CandidateActions {
     jobId: string,
     startStageId?: string
   ) => Promise<void>;
+  /** Moves a hired VA who left to the Ineligible list (admin only). */
+  markHiredIneligible: (
+    id: string,
+    payload: { rejectionReasonId: string; internalNotes?: string }
+  ) => Promise<void>;
   rejectCandidate: (
     id: string,
     payload: {

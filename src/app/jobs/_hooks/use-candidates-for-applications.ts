@@ -38,8 +38,16 @@ export function useCandidatesForApplications(applications: Application[]): {
     };
   }, [missingKey, ensureByIds]);
 
+  // The server leaves permanently ineligible people out of job pages; do the
+  // same for someone marked ineligible since the list was loaded.
+  const candidates = useMemo(
+    () =>
+      storeItems.filter(c => c.eligibilityStatus !== 'permanently_ineligible'),
+    [storeItems]
+  );
+
   return {
-    candidates: storeItems,
+    candidates,
     resolving: missingKey !== '' && settledKey !== missingKey,
   };
 }

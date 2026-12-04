@@ -2,25 +2,30 @@ import { Button } from '@/components/ui/button';
 import { MailIcon, StarIcon } from 'lucide-react';
 import { AddToAnotherJobButton } from './add-to-another-job-button';
 import { CandidateCrmButton } from './candidate-crm-button';
+import { MarkIneligibleButton } from './mark-ineligible-button';
 
 interface HiredActionsBarProps {
   candidateId: string;
+  candidateName: string;
   inTalentPool: boolean;
   loading: boolean;
   hasOpenJobs: boolean;
   onEmail: () => void;
   onTalentPool: () => void;
   onAddJob: () => void;
+  onMarkedIneligible: () => void;
 }
 
 export function HiredActionsBar({
   candidateId,
+  candidateName,
   inTalentPool,
   loading,
   hasOpenJobs,
   onEmail,
   onTalentPool,
   onAddJob,
+  onMarkedIneligible,
 }: HiredActionsBarProps) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -49,6 +54,12 @@ export function HiredActionsBar({
         disabled={loading || !hasOpenJobs}
         hasOpenJobs={hasOpenJobs}
         onClick={onAddJob}
+      />
+      <MarkIneligibleButton
+        candidateId={candidateId}
+        candidateName={candidateName}
+        disabled={loading}
+        onDone={onMarkedIneligible}
       />
     </div>
   );

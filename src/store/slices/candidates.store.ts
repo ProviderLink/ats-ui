@@ -328,6 +328,22 @@ export const useCandidateStore = create<CandidateState & CandidateActions>()(
           if (fresh) get()._patch(fresh);
         },
 
+        markHiredIneligible: async (id, payload) => {
+          await mutate(
+            () =>
+              patchJson<Candidate>(
+                `/ats/candidates/${id}/mark-hired-ineligible`,
+                payload
+              ),
+            (s, c) => applyCandidatePatch(s, c)
+          );
+          // Their other jobs were closed on the server; a failed refresh is only
+          // recorded in the store, so it never reads as a failed action.
+          await useApplicationStore
+            .getState()
+            .fetchScopedMerge({ candidateId: id, limit: 9999 });
+        },
+
         rejectCandidate: async (id, payload) => {
           await mutate(
             () => patchJson<Candidate>(`/ats/candidates/${id}/reject`, payload),

@@ -16,6 +16,7 @@ import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
 interface ReasonPickerProps {
+  label?: string;
   reasons: DispositionReason[];
   loading: boolean;
   selectedReasonId: string;
@@ -23,6 +24,7 @@ interface ReasonPickerProps {
 }
 
 export function ReasonPicker({
+  label = 'Rejection Reason',
   reasons,
   loading,
   selectedReasonId,
@@ -66,14 +68,14 @@ export function ReasonPicker({
 
   return (
     <div className="space-y-2">
-      <Label>Rejection Reason *</Label>
+      <Label>{label} *</Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             type="button"
             variant="outline"
             disabled={loading}
-            aria-label="Rejection reason"
+            aria-label={label}
             className="w-full justify-between font-normal text-sm"
           >
             <span

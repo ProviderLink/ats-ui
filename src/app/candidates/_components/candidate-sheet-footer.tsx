@@ -92,12 +92,14 @@ export function CandidateSheetFooter({
     return (
       <HiredActionsBar
         candidateId={c._id}
+        candidateName={`${c.firstName} ${c.lastName}`}
         inTalentPool={c.inTalentPool}
         loading={pipeline.pipelineLoading}
         hasOpenJobs={hasOpenJobs}
         onEmail={onEmail}
         onTalentPool={openTalentPoolConfirm}
         onAddJob={() => pipeline.openJobDialog('add')}
+        onMarkedIneligible={onClose}
       />
     );
   }

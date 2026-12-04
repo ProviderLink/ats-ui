@@ -62,7 +62,12 @@ export function filterHired(
   query: string,
   tagFilter: string[]
 ): Candidate[] {
-  let result = candidates.filter(c => hireInfo.has(c._id));
+  // The hire record is kept when a VA is marked ineligible, but they are then
+  // listed under Ineligible instead.
+  let result = candidates.filter(
+    c =>
+      hireInfo.has(c._id) && c.eligibilityStatus !== 'permanently_ineligible'
+  );
 
   const q = query.trim().toLowerCase();
   if (q) {
