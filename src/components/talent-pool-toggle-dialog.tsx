@@ -6,6 +6,8 @@ interface TalentPoolToggleDialogProps {
   onOpenChange: (open: boolean) => void;
   candidateName: string;
   inTalentPool: boolean;
+  /** Set when adding to the pool also takes the candidate off this job. */
+  removedFromJobTitle?: string;
   loading: boolean;
   onConfirm: () => void;
 }
@@ -15,6 +17,7 @@ export function TalentPoolToggleDialog({
   onOpenChange,
   candidateName,
   inTalentPool,
+  removedFromJobTitle,
   loading,
   onConfirm,
 }: TalentPoolToggleDialogProps) {
@@ -31,6 +34,14 @@ export function TalentPoolToggleDialog({
                 Remove <span className="font-medium">{candidateName}</span>{' '}
                 from the talent pool? They will no longer appear in saved
                 candidates.
+              </>
+            ) : removedFromJobTitle ? (
+              <>
+                Move <span className="font-medium">{candidateName}</span> to
+                the talent pool? They will be removed from{' '}
+                <span className="font-medium">{removedFromJobTitle}</span>, and
+                any upcoming interviews for that job will be cancelled. This is
+                not a rejection.
               </>
             ) : (
               <>

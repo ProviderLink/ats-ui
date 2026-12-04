@@ -153,6 +153,7 @@ export function JobCandidates({ job }: JobCandidatesProps) {
         onOpenChange={open => {
           if (!open) setSelectedCandidate(null);
         }}
+        jobId={job._id}
       />
     </div>
   );

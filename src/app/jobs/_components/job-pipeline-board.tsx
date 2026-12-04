@@ -4,7 +4,7 @@ import type { Candidate, Job } from '@/store';
 import { DndContext, DragOverlay, rectIntersection } from '@dnd-kit/core';
 import { useState } from 'react';
 import { useBoardReject } from '../_hooks/use-board-reject';
-import { isIneligibleRejection } from '../_utils/job-candidates';
+import { hasLeftJob } from '../_utils/job-candidates';
 import { usePipelineBoardData } from '../_hooks/use-pipeline-board-data';
 import { usePipelineBoardDnd } from '../_hooks/use-pipeline-board-dnd';
 import {
@@ -26,7 +26,7 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
   const { applications, candidates, loading } = usePipelineBoardData(job._id);
 
   const jobApplications = applications.filter(
-    a => a.jobId === job._id && !isIneligibleRejection(a)
+    a => a.jobId === job._id && !hasLeftJob(a)
   );
   const pairs = pairWithCandidates(
     jobApplications.filter(a => a.phase === 'approved'),
@@ -122,6 +122,7 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
         onOpenChange={open => {
           if (!open) setSelectedCandidate(null);
         }}
+        jobId={job._id}
       />
     </div>
   );

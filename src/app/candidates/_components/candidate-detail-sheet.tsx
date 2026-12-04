@@ -21,6 +21,7 @@ import { useInterviewActions } from '../_hooks/use-interview-actions';
 import { useLoadFullCandidate } from '@/hooks/use-load-full-candidate';
 import { useLatestCandidate } from '../_hooks/use-latest-candidate';
 import { usePipelineNotes } from '../_hooks/use-pipeline-notes';
+import { findPoolMoveApplication } from '../_utils/pool-move-application';
 import { CandidateDetailBody } from './candidate-detail-body';
 import { CandidatePipelineDialogs } from './candidate-pipeline-dialogs';
 import { CandidateReviewDialogs } from './candidate-review-dialogs';
@@ -34,6 +35,8 @@ interface CandidateDetailSheetProps {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   mutating?: boolean;
+  /** The job this sheet was opened from; "Add to Pool" then only affects it. */
+  jobId?: string;
 }
 
 export function CandidateDetailSheet({
@@ -41,6 +44,7 @@ export function CandidateDetailSheet({
   open,
   onOpenChange,
   mutating = false,
+  jobId,
 }: CandidateDetailSheetProps) {
   const c = useLatestCandidate(candidate);
   useLoadFullCandidate(candidate?._id, open);
@@ -61,6 +65,7 @@ export function CandidateDetailSheet({
     otherLiveApplicationCount,
     pipelineJob,
   } = useCandidateApplications(candidate);
+  const poolMoveApp = findPoolMoveApplication(candidateApplications, jobId);
   const { candidateInterviews, refreshInterviews, fetchScorecardsByCandidate } =
     useCandidateInterviews(open, candidate, activePipelineApp);
   const interviewActions = useInterviewActions(
@@ -82,12 +87,14 @@ export function CandidateDetailSheet({
     compose.openCompose
   );
   const pipeline = useCandidatePipelineActions(
-    candidate,
+    // The live record: the pool toggle must match the button the user sees.
+    c,
     fullName,
     activePipelineApp,
     pipelineJob,
     jobs,
-    refreshInterviews
+    refreshInterviews,
+    poolMoveApp
   );
   const ineligible = useIneligibleSheetActions(candidate, () =>
     onOpenChange(false)
@@ -196,6 +203,7 @@ export function CandidateDetailSheet({
       <CandidatePipelineDialogs
         fullName={fullName}
         inTalentPool={c.inTalentPool}
+        poolMoveJobTitle={poolMoveApp ? getJobTitle(poolMoveApp.jobId) : undefined}
         appliedJobTitle={appliedJobTitle}
         activePipelineApp={activePipelineApp}
         pipelineJob={pipelineJob}

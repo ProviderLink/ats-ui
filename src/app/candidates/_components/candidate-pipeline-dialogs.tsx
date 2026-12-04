@@ -11,6 +11,7 @@ import { buildChangeJobOptions } from '../_utils/build-change-job-options';
 interface CandidatePipelineDialogsProps {
   fullName: string;
   inTalentPool: boolean;
+  poolMoveJobTitle?: string;
   appliedJobTitle: string | null;
   activePipelineApp: Application | null;
   pipelineJob: Job | null;
@@ -26,6 +27,7 @@ interface CandidatePipelineDialogsProps {
 export function CandidatePipelineDialogs({
   fullName,
   inTalentPool,
+  poolMoveJobTitle,
   appliedJobTitle,
   activePipelineApp,
   pipelineJob,
@@ -116,6 +118,7 @@ export function CandidatePipelineDialogs({
         onOpenChange={pipeline.setTalentPoolConfirmOpen}
         candidateName={fullName}
         inTalentPool={inTalentPool}
+        removedFromJobTitle={poolMoveJobTitle}
         loading={pipeline.pipelineLoading}
         onConfirm={pipeline.handleTalentPoolToggle}
       />

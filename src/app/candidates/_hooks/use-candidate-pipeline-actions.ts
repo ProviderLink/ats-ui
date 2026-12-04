@@ -22,12 +22,14 @@ export function useCandidatePipelineActions(
   activePipelineApp: Application | null,
   pipelineJob: Job | null,
   jobs: Job[],
-  refreshInterviews: () => void
+  refreshInterviews: () => void,
+  poolMoveApp: Application | null
 ) {
   const moveStage = useApplicationStore(s => s.moveStage);
   const hireApp = useApplicationStore(s => s.hire);
   const rejectApp = useApplicationStore(s => s.reject);
   const updateTalentPool = useCandidateStore(s => s.updateTalentPool);
+  const moveToTalentPool = useCandidateStore(s => s.moveToTalentPool);
   const assignJob = useCandidateStore(s => s.assignJob);
   const changeJob = useCandidateStore(s => s.changeJob);
   const createInterviewForApplication = useInterviewStore(
@@ -151,6 +153,19 @@ export function useCandidatePipelineActions(
     if (!candidate) return;
     setPipelineLoading(true);
     try {
+      // Adding someone who is in a pipeline moves them: off the job, into the pool.
+      if (!candidate.inTalentPool && poolMoveApp) {
+        await moveToTalentPool(candidate._id, poolMoveApp._id);
+        logOptimisticActivity(
+          'candidate',
+          candidate._id,
+          'talent_pool_added',
+          `${fullName} moved to talent pool`
+        );
+        toast.success(`${fullName} moved to talent pool`);
+        refreshInterviews();
+        return;
+      }
       await updateTalentPool(
         candidate._id,
         candidate.inTalentPool ? 'remove' : 'add'

@@ -44,6 +44,8 @@ interface PipelineActionsMenuProps {
   candidate: Candidate;
   allApps: Application[];
   allJobs: Job[];
+  /** Job the list is filtered by, or '' when it shows every job. */
+  jobIdFilter: string;
 }
 
 const MENU_DIVIDER = <div className="mx-2 my-2 h-px bg-border" />;
@@ -52,12 +54,14 @@ export function PipelineActionsMenu({
   candidate,
   allApps,
   allJobs,
+  jobIdFilter,
 }: PipelineActionsMenuProps) {
   const [active, setActive] = useState<ActiveDialog | null>(null);
   const actions = usePipelineActions({
     candidate,
     allApps,
     allJobs,
+    jobIdFilter,
     closeDialog: () => setActive(null),
   });
   const {
@@ -183,7 +187,9 @@ export function PipelineActionsMenu({
             description={
               candidate.inTalentPool
                 ? 'Remove from saved candidates'
-                : 'Save for future opportunities'
+                : actions.poolMoveJobTitle
+                  ? 'Remove from this job and save for later'
+                  : 'Save for future opportunities'
             }
             onClick={() => setActive('talentPool')}
           />
@@ -263,6 +269,7 @@ export function PipelineActionsMenu({
         {...dialogProps('talentPool')}
         candidateName={name}
         inTalentPool={!!candidate.inTalentPool}
+        removedFromJobTitle={actions.poolMoveJobTitle}
         loading={acting}
         onConfirm={actions.toggleTalentPool}
       />

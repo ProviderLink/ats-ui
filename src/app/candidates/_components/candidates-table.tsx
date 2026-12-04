@@ -127,6 +127,7 @@ export function CandidatesTable() {
     allApps,
     allJobs,
     allClients,
+    jobIdFilter,
     setOpenStageRowId,
   });
 
@@ -181,7 +182,12 @@ export function CandidatesTable() {
             onMoveStage={() => bulk.setBulkStageOpen(true)}
             onReject={() => bulk.setBulkRejectOpen(true)}
             onRemoveFromJob={() => bulk.setBulkPoolMoveOpen(true)}
-            onTalentPool={bulk.handleBulkTalentPool}
+            // In the pipeline, pooling also takes them off the job, so confirm first.
+            onTalentPool={
+              activeTab === 'approved'
+                ? () => bulk.setBulkPoolMoveOpen(true)
+                : bulk.handleBulkTalentPool
+            }
             onEmail={bulk.openBulkCompose}
             onAiRecheck={bulk.handleBulkAiRecheck}
             onClear={bulk.clearSelection}
@@ -211,6 +217,7 @@ export function CandidatesTable() {
           if (!open) setSelected(null);
         }}
         mutating={mutating}
+        jobId={jobIdFilter || undefined}
       />
     </>
   );

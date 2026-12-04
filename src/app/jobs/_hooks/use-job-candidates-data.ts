@@ -1,8 +1,9 @@
 import { getJson } from '@/lib/api-client';
 import type { Application } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
-import { isIneligibleRejection } from '../_utils/job-candidates';
+import { hasLeftJob } from '../_utils/job-candidates';
 import { useCandidatesForApplications } from './use-candidates-for-applications';
+import { useWithPoolMoves } from './use-with-pool-moves';
 
 interface CacheEntry {
   applications: Application[];
@@ -19,9 +20,10 @@ export function useJobCandidatesData(jobId: string) {
   const cached = cache.get(jobId);
   const cacheFresh = !!cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS;
 
-  const [applications, setApplications] = useState<Application[]>(
+  const [loadedApplications, setApplications] = useState<Application[]>(
     cacheFresh ? cached.applications : []
   );
+  const applications = useWithPoolMoves(loadedApplications);
   const [loading, setLoading] = useState(!cacheFresh);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +62,7 @@ export function useJobCandidatesData(jobId: string) {
   }, [jobId]);
 
   const visibleApplications = useMemo(
-    () => applications.filter(a => !isIneligibleRejection(a)),
+    () => applications.filter(a => !hasLeftJob(a)),
     [applications]
   );
   const { candidates, resolving } =

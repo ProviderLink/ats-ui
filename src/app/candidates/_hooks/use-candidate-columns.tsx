@@ -26,6 +26,7 @@ interface ColumnsArgs {
   allApps: Application[];
   allJobs: Job[];
   allClients: Client[];
+  jobIdFilter: string;
   setOpenStageRowId: (id: string | null) => void;
 }
 
@@ -37,6 +38,7 @@ export function useCandidateColumns({
   allApps,
   allJobs,
   allClients,
+  jobIdFilter,
   setOpenStageRowId,
 }: ColumnsArgs) {
   const { jobInfosByCandidateId, stageInfoByCandidateId } = maps;
@@ -185,6 +187,7 @@ export function useCandidateColumns({
                 candidate={row.original}
                 allApps={allApps}
                 allJobs={allJobs}
+                jobIdFilter={jobIdFilter}
               />
             ) : (
               <ReviewActionsDropdown
@@ -204,6 +207,7 @@ export function useCandidateColumns({
     allApps,
     allJobs,
     allClients,
+    jobIdFilter,
     selectedIds,
     selectedCount,
     allFilteredSelected,

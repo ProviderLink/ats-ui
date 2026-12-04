@@ -10,12 +10,14 @@ import { useSettingsStore } from '@/store/slices/settings.store';
 import type { Application, Candidate, Interview, Job } from '@/store/types';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { findPoolMoveApplication } from '../../_utils/pool-move-application';
 import { buildCandidateMenuComposeMode } from '../../_utils/build-candidate-menu-compose';
 
 interface UsePipelineActionsArgs {
   candidate: Candidate;
   allApps: Application[];
   allJobs: Job[];
+  jobIdFilter: string;
   closeDialog: () => void;
 }
 
@@ -23,6 +25,7 @@ export function usePipelineActions({
   candidate,
   allApps,
   allJobs,
+  jobIdFilter,
   closeDialog,
 }: UsePipelineActionsArgs) {
   const appFetchScopedMerge = useApplicationStore(s => s.fetchScopedMerge);
@@ -32,6 +35,7 @@ export function usePipelineActions({
   const candAssignJob = useCandidateStore(s => s.assignJob);
   const candChangeJob = useCandidateStore(s => s.changeJob);
   const candUpdateTalentPool = useCandidateStore(s => s.updateTalentPool);
+  const candMoveToTalentPool = useCandidateStore(s => s.moveToTalentPool);
   const createInterviewForApplication = useInterviewStore(
     s => s.createForApplication
   );
@@ -61,6 +65,10 @@ export function usePipelineActions({
     () => allJobs.find(j => j._id === application?.jobId),
     [allJobs, application?.jobId]
   );
+  const poolMoveApp = findPoolMoveApplication(allCandidateApps, jobIdFilter);
+  const poolMoveJobTitle = poolMoveApp
+    ? (allJobs.find(j => j._id === poolMoveApp.jobId)?.title ?? 'their current job')
+    : undefined;
   const stages = job?.pipeline?.stages ?? [];
   const openJobs = useMemo(
     () => allJobs.filter(j => j.status === 'open'),
@@ -153,6 +161,12 @@ export function usePipelineActions({
 
   async function toggleTalentPool() {
     await run(async () => {
+      // Adding someone who is in a pipeline moves them: off the job, into the pool.
+      if (!candidate.inTalentPool && poolMoveApp) {
+        await candMoveToTalentPool(candidate._id, poolMoveApp._id);
+        toast.success(`${name} moved to talent pool`);
+        return;
+      }
       await candUpdateTalentPool(
         candidate._id,
         candidate.inTalentPool ? 'remove' : 'add'
@@ -256,6 +270,7 @@ export function usePipelineActions({
     jobOptions,
     heldJobIds,
     otherLiveApplicationCount,
+    poolMoveJobTitle,
     selectedStageId,
     setSelectedStageId,
     acting,

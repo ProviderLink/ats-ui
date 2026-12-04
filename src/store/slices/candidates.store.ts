@@ -317,6 +317,17 @@ export const useCandidateStore = create<CandidateState & CandidateActions>()(
           );
         },
 
+        moveToTalentPool: async (id, applicationId) => {
+          await useApplicationStore.getState().moveToTalentPool(applicationId);
+          // The endpoint returns the application, so read the candidate back:
+          // job pages do not receive live candidate updates. The move is already
+          // saved, so a failed read must not be reported as a failed move.
+          const fresh = await getJson<Candidate>(`/ats/candidates/${id}`).catch(
+            () => null
+          );
+          if (fresh) get()._patch(fresh);
+        },
+
         rejectCandidate: async (id, payload) => {
           await mutate(
             () => patchJson<Candidate>(`/ats/candidates/${id}/reject`, payload),

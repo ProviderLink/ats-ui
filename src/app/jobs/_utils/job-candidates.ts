@@ -39,6 +39,25 @@ export function isIneligibleRejection(application: Application): boolean {
   );
 }
 
+/**
+ * A candidate taken off the job and parked in the Talent Pool. The server
+ * closes the application with this fixed reason and, because it is not a
+ * rejection, no `closedAt`. They have left the job, so they are not listed.
+ */
+export function isMovedToTalentPool(application: Application): boolean {
+  return (
+    application.phase === 'rejected' &&
+    !application.closedAt &&
+    !application.dispositionReasonId &&
+    application.rejectionReason === 'Moved to Talent Pool'
+  );
+}
+
+/** Whether the candidate has left the job and should not appear under it. */
+export function hasLeftJob(application: Application): boolean {
+  return isIneligibleRejection(application) || isMovedToTalentPool(application);
+}
+
 // Deliberately not filtered by `job.status`: candidates stay assigned to a job
 // while it is on hold or closed, and every one of them should be listed.
 export function pairWithCandidates(

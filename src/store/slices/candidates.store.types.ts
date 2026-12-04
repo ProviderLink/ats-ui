@@ -34,6 +34,8 @@ export interface CandidateActions {
     action: 'add' | 'remove',
     notes?: string
   ) => Promise<void>;
+  /** Takes a pipeline candidate off one job and puts them in the Talent Pool. */
+  moveToTalentPool: (id: string, applicationId: string) => Promise<void>;
   assignJob: (
     id: string,
     jobId: string,
