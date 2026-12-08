@@ -13,7 +13,7 @@ export function Layout() {
   // No per-page fetch needed — every page renders instantly from store data.
 
   return (
-    <div className="mx-auto w-full max-w-[1440px]">
+    <div className="w-full">
       <UnreadEmailsToast />
       <SidebarProvider
         open={open}
