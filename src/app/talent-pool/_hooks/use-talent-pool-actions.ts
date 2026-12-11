@@ -1,9 +1,9 @@
 import { logOptimisticActivity } from '@/lib/activity';
 import { useCandidateStore } from '@/store/slices/candidates.store';
-import { useJobStore } from '@/store/slices/jobs.store';
+import { useAssignableJobs } from '@/hooks/use-assignable-jobs';
 import { useTagStore } from '@/store/slices/tags.store';
 import type { Candidate } from '@/store/types';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { withToast } from '@/lib/with-toast';
 
@@ -18,31 +18,11 @@ export function useTalentPoolActions(
   const assignJob = useCandidateStore(s => s.assignJob);
   const allTags = useTagStore(s => s.items);
   const fetchTags = useTagStore(s => s.fetch);
-  const jobs = useJobStore(s => s.items);
-  const fetchJobs = useJobStore(s => s.fetch);
+  const { openJobs } = useAssignableJobs();
 
   useEffect(() => {
     if (open) void fetchTags();
   }, [open, fetchTags]);
-
-  useEffect(() => {
-    if (open && jobs.length === 0) fetchJobs({ page: 1, limit: 9999 });
-  }, [open, jobs.length, fetchJobs]);
-
-  const openJobs = useMemo(
-    () =>
-      jobs
-        .filter(j => j.status === 'open')
-        .map(j => ({
-          _id: j._id,
-          title: j.title,
-          stages: (j.pipeline?.stages ?? [])
-            .filter(s => s.isActive)
-            .sort((a, b) => a.order - b.order)
-            .map(s => ({ _id: s._id, name: s.name })),
-        })),
-    [jobs]
-  );
 
   async function removeFromPool() {
     if (!candidate) return;
