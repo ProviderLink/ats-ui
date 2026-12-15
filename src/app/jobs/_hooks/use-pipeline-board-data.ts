@@ -1,6 +1,6 @@
 import { getJson } from '@/lib/api-client';
 import type { Application } from '@/store';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hasLeftJob } from '../_utils/job-candidates';
 import { useCandidatesForApplications } from './use-candidates-for-applications';
 import { useWithPoolMoves } from './use-with-pool-moves';
@@ -64,5 +64,23 @@ export function usePipelineBoardData(jobId: string) {
   );
   const { candidates, resolving } = useCandidatesForApplications(jobApplications);
 
-  return { applications, candidates, loading: loading || resolving };
+  // Swaps one application in the local copy (and the cache), so an action
+  // taken on the board shows at once without refetching everything.
+  const replaceApplication = useCallback(
+    (app: Application) => {
+      setApplications(prev => {
+        const next = prev.map(a => (a._id === app._id ? app : a));
+        cache.set(jobId, { applications: next, fetchedAt: Date.now() });
+        return next;
+      });
+    },
+    [jobId]
+  );
+
+  return {
+    applications,
+    candidates,
+    loading: loading || resolving,
+    replaceApplication,
+  };
 }

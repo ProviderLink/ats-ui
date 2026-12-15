@@ -1,8 +1,10 @@
 import { CandidateDetailSheet } from '@/app/candidates/_components/candidate-detail-sheet';
+import { HireCandidateDialog } from '@/components/hire-candidate-dialog';
 import { RejectDialog } from '@/components/reject-dialog';
 import type { Candidate, Job } from '@/store';
 import { DndContext, DragOverlay, rectIntersection } from '@dnd-kit/core';
 import { useState } from 'react';
+import { useBoardHire } from '../_hooks/use-board-hire';
 import { useBoardReject } from '../_hooks/use-board-reject';
 import { hasLeftJob } from '../_utils/job-candidates';
 import { usePipelineBoardData } from '../_hooks/use-pipeline-board-data';
@@ -23,7 +25,8 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
   const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(
     null
   );
-  const { applications, candidates, loading } = usePipelineBoardData(job._id);
+  const { applications, candidates, loading, replaceApplication } =
+    usePipelineBoardData(job._id);
 
   const jobApplications = applications.filter(
     a => a.jobId === job._id && !hasLeftJob(a)
@@ -45,6 +48,7 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
   // direct-apply approvals) default to the first stage so they stay visible.
   const dnd = usePipelineBoardDnd(pairs, stages[0]?._id);
   const rejectFlow = useBoardReject(applications);
+  const hireFlow = useBoardHire(replaceApplication);
 
   if (stages.length === 0) {
     return (
@@ -77,6 +81,10 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
               onDelete={(pair, e) => {
                 e.stopPropagation();
                 rejectFlow.setTarget(pair);
+              }}
+              onHire={(pair, e) => {
+                e.stopPropagation();
+                hireFlow.setTarget(pair);
               }}
             />
           ))}
@@ -114,6 +122,19 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
         hasOtherLiveApplication={rejectFlow.otherLiveApplicationCount > 0}
         submitting={rejectFlow.rejecting}
         onConfirm={rejectFlow.reject}
+      />
+
+      <HireCandidateDialog
+        open={!!hireFlow.target}
+        onOpenChange={open => {
+          if (!open && !hireFlow.hiring) hireFlow.setTarget(null);
+        }}
+        candidateName={
+          hireFlow.target ? candidateFullName(hireFlow.target.candidate) : ''
+        }
+        jobTitle={job.title}
+        loading={hireFlow.hiring}
+        onConfirm={() => void hireFlow.hire()}
       />
 
       <CandidateDetailSheet

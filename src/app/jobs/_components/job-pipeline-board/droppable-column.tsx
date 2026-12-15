@@ -14,6 +14,7 @@ interface DroppableColumnProps {
   loading?: boolean;
   onOpen: (c: Candidate) => void;
   onDelete: (pair: AppWithCandidate, e: React.MouseEvent) => void;
+  onHire: (pair: AppWithCandidate, e: React.MouseEvent) => void;
 }
 
 export function DroppableColumn({
@@ -24,6 +25,7 @@ export function DroppableColumn({
   loading = false,
   onOpen,
   onDelete,
+  onHire,
 }: DroppableColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: stageId });
 
@@ -87,6 +89,7 @@ export function DroppableColumn({
               {...pair}
               onOpen={() => onOpen(pair.candidate)}
               onDelete={e => onDelete(pair, e)}
+              onHire={e => onHire(pair, e)}
             />
           ))
         )}

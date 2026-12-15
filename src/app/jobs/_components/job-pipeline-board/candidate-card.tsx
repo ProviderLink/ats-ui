@@ -1,13 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Candidate } from '@/store';
-import { BanIcon } from 'lucide-react';
+import { BanIcon, UserCheckIcon } from 'lucide-react';
 import type React from 'react';
 
 interface CandidateCardProps {
   candidate: Candidate;
   onClick?: () => void;
   onDelete?: (e: React.MouseEvent) => void;
+  onHire?: (e: React.MouseEvent) => void;
 }
 
 function scoreClass(score: number) {
@@ -24,6 +25,7 @@ export function CandidateCard({
   candidate,
   onClick,
   onDelete,
+  onHire,
 }: CandidateCardProps) {
   const score = candidate.aiScore?.score ?? 0;
   const yearsExp =
@@ -66,11 +68,28 @@ export function CandidateCard({
         </div>
       </div>
 
-      {(yearsExp || salaryUsd || onDelete) && (
+      {(yearsExp || salaryUsd || onDelete || onHire) && (
         <div className="flex items-center gap-1.5 pt-2 mt-2 border-t">
           <span className="text-[11px] text-muted-foreground truncate flex-1 min-w-0">
             {[yearsExp, salaryUsd].filter(Boolean).join(' · ')}
           </span>
+          {onHire && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              title="Mark as hired for this job"
+              aria-label="Hire this candidate for the job"
+              className="shrink-0 border-green-300 bg-green-50 text-green-700 shadow-none hover:border-green-400 hover:bg-green-100 hover:text-green-800 dark:border-green-500/30 dark:bg-green-900/20 dark:text-green-400 dark:hover:bg-green-900/40"
+              onClick={e => {
+                e.stopPropagation();
+                onHire(e);
+              }}
+            >
+              <UserCheckIcon />
+              Hire
+            </Button>
+          )}
           {onDelete && (
             <Button
               type="button"

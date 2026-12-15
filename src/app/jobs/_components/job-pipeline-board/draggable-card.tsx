@@ -7,6 +7,7 @@ import { CandidateCard } from './candidate-card';
 interface DraggableCardProps extends AppWithCandidate {
   onOpen: () => void;
   onDelete: (e: React.MouseEvent) => void;
+  onHire: (e: React.MouseEvent) => void;
 }
 
 export function DraggableCard({
@@ -14,6 +15,7 @@ export function DraggableCard({
   candidate,
   onOpen,
   onDelete,
+  onHire,
 }: DraggableCardProps) {
   const { setNodeRef, attributes, listeners, isDragging, transform } =
     useDraggable({ id: application._id });
@@ -34,6 +36,7 @@ export function DraggableCard({
         candidate={candidate}
         onClick={onOpen}
         onDelete={onDelete}
+        onHire={onHire}
       />
     </div>
   );
