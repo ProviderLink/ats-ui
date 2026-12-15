@@ -1,10 +1,21 @@
-import type { Application, Candidate, Client, Job } from '@/store/types';
+import type {
+  Application,
+  Candidate,
+  Client,
+  EmploymentType,
+  Job,
+  OfficeHours,
+} from '@/store/types';
 
 export interface HireInfo {
   applicationId: string;
   jobTitle: string;
   clientName: string;
   hiredAt: string;
+  employmentType: EmploymentType | null;
+  officeHours: OfficeHours | null;
+  /** The job post's type (full_time, part_time, …), a default for the above. */
+  jobType: string | null;
 }
 
 export interface OtherActivity {
@@ -30,6 +41,9 @@ export function buildHireInfo(
       jobTitle: job?.title ?? a.jobId,
       clientName: job ? (clientNameById.get(job.clientId) ?? '') : '',
       hiredAt: a.hiredAt ?? a.createdAt,
+      employmentType: a.employmentType ?? null,
+      officeHours: a.officeHours ?? null,
+      jobType: job?.jobType ?? null,
     });
     map.set(a.candidateId, infos);
   }

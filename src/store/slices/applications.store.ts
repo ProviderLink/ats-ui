@@ -179,6 +179,8 @@ export const useApplicationStore = create<
         hire: id => transition(id, 'hire', {}, false),
         setHireDate: (id, day) =>
           transition(id, 'hire-date', { hiredAt: day }, false),
+        setWorkSchedule: (id, input) =>
+          transition(id, 'work-schedule', input, false),
 
         reject: (id, payload) =>
           transition(id, 'reject', {

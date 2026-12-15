@@ -11,6 +11,7 @@ import type { HireInfo, OtherActivity } from '../../_utils/hired-data';
 import { HiredDateCell } from './hired-date-cell';
 import { HiredForCell } from './hired-for-cell';
 import { HiredRowActions } from './hired-row-actions';
+import { ScheduleCell } from './schedule-cell';
 import { OtherActivityCell } from './other-activity-cell';
 
 interface HiredColumnsOptions {
@@ -24,8 +25,8 @@ interface HiredColumnsOptions {
   onAssign: (candidate: Candidate) => void;
   onEmail: (candidate: Candidate) => void;
   onToggleTalentPool: (candidate: Candidate) => void;
-  /** After a hire date is edited: reload the page's own applications. */
-  onHireDatesSaved: () => void;
+  /** After a hire date or schedule is edited: reload the page's own applications. */
+  onHireRecordSaved: () => void;
 }
 
 export function buildHiredColumns({
@@ -39,7 +40,7 @@ export function buildHiredColumns({
   onAssign,
   onEmail,
   onToggleTalentPool,
-  onHireDatesSaved,
+  onHireRecordSaved,
 }: HiredColumnsOptions): ColumnDef<Candidate>[] {
   return [
     {
@@ -88,6 +89,19 @@ export function buildHiredColumns({
       ),
     },
     {
+      id: 'schedule',
+      header: () => <ColHeader>Schedule</ColHeader>,
+      cell: ({ row }) => (
+        <ScheduleCell
+          candidateName={`${row.original.firstName} ${row.original.lastName}`}
+          infos={hireInfo.get(row.original._id)}
+          onSaved={onHireRecordSaved}
+        />
+      ),
+      size: 170,
+      minSize: 140,
+    },
+    {
       id: 'tags',
       header: () => <ColHeader>Tags</ColHeader>,
       cell: ({ row }) => <TagList tags={row.original.tags} max={3} />,
@@ -106,7 +120,7 @@ export function buildHiredColumns({
           candidateName={`${row.original.firstName} ${row.original.lastName}`}
           infos={hireInfo.get(row.original._id)}
           fallbackDate={row.original.createdAt}
-          onSaved={onHireDatesSaved}
+          onSaved={onHireRecordSaved}
         />
       ),
     },

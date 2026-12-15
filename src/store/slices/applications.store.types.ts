@@ -1,4 +1,9 @@
-import type { Application, ApplicationFilters, Pagination } from '../types';
+import type {
+  Application,
+  ApplicationFilters,
+  Pagination,
+  WorkScheduleInput,
+} from '../types';
 
 export interface ApplicationState {
   items: Application[];
@@ -37,6 +42,8 @@ export interface ApplicationActions {
   hire: (id: string) => Promise<void>;
   /** Corrects a hire record's date; `day` is YYYY-MM-DD. */
   setHireDate: (id: string, day: string) => Promise<void>;
+  /** Employment type and/or office hours of a hire record. */
+  setWorkSchedule: (id: string, input: WorkScheduleInput) => Promise<void>;
   reject: (
     id: string,
     payload?: {

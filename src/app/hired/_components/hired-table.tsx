@@ -105,7 +105,7 @@ export function HiredTable() {
         onAssign: assign.setAssignTarget,
         onEmail: c => openComposeFor([c]),
         onToggleTalentPool: handleTalentPool,
-        onHireDatesSaved: () => void refreshApps(),
+        onHireRecordSaved: () => void refreshApps(),
       }),
     // Handlers only touch stable setters and store actions.
     // eslint-disable-next-line react-hooks/exhaustive-deps

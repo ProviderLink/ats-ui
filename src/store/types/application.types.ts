@@ -49,6 +49,10 @@ export interface Application {
   notes?: string | null;
   hiredAt?: string | null;
   hiredBy?: string | null;
+  /** Hire records only: full- or part-time for this client. */
+  employmentType?: EmploymentType | null;
+  /** Hire records only: office hours for this client. */
+  officeHours?: OfficeHours | null;
   appliedAt: string;
   createdBy?: string;
   updatedBy?: string;
@@ -63,4 +67,21 @@ export interface ApplicationFilters {
   phase?: ApplicationPhase;
   page?: number;
   limit?: number;
+}
+
+export type EmploymentType = 'full_time' | 'part_time';
+
+export interface OfficeHours {
+  /** 0 = Sunday … 6 = Saturday. */
+  days: number[];
+  /** "HH:mm" 24-hour, in `timeZone`. */
+  start: string;
+  end: string;
+  timeZone: string;
+  note?: string | null;
+}
+
+export interface WorkScheduleInput {
+  employmentType?: EmploymentType | null;
+  officeHours?: OfficeHours | null;
 }

@@ -1,4 +1,6 @@
 import { HireDatesDialog } from '@/components/hire-dates-dialog';
+import { WorkScheduleDialog } from '@/components/work-schedule-dialog';
+import { employmentLabel, formatOfficeHours } from '@/lib/work-schedule';
 import { Badge } from '@/components/ui/badge';
 import { usePermission } from '@/hooks/use-permission';
 import { tenureLabel } from '@/lib/tenure';
@@ -25,9 +27,13 @@ export function HiredApplicationsSection({
   const { hasPermission } = usePermission();
   const canEdit = hasPermission('candidates', 'write');
   const [editing, setEditing] = useState<Application | null>(null);
+  const [scheduling, setScheduling] = useState<Application | null>(null);
   const hiredApps = applications.filter(a => a.phase === 'hired');
   if (hiredApps.length === 0) return null;
   const editingJob = editing ? jobs.find(j => j._id === editing.jobId) : null;
+  const schedulingJob = scheduling
+    ? jobs.find(j => j._id === scheduling.jobId)
+    : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -85,6 +91,45 @@ export function HiredApplicationsSection({
                     </span>
                   </div>
                 )}
+                <div className="flex flex-col gap-0.5 sm:col-span-2">
+                  <span className="text-muted-foreground">Schedule</span>
+                  <span className="flex flex-wrap items-center gap-1.5 font-medium">
+                    {employmentLabel(app.employmentType) ||
+                    formatOfficeHours(app.officeHours) ? (
+                      <>
+                        {employmentLabel(app.employmentType) && (
+                          <span>{employmentLabel(app.employmentType)}</span>
+                        )}
+                        {formatOfficeHours(app.officeHours) && (
+                          <span className="font-normal text-muted-foreground">
+                            {employmentLabel(app.employmentType) ? '· ' : ''}
+                            {formatOfficeHours(app.officeHours)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="font-normal text-muted-foreground">
+                        Not set
+                      </span>
+                    )}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        aria-label="Edit work schedule"
+                        title="Edit work schedule"
+                        className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        onClick={() => setScheduling(app)}
+                      >
+                        <PencilIcon className="size-3" />
+                      </button>
+                    )}
+                  </span>
+                  {app.officeHours?.note && (
+                    <span className="text-muted-foreground">
+                      {app.officeHours.note}
+                    </span>
+                  )}
+                </div>
                 {hirer && (
                   <div className="flex flex-col gap-0.5">
                     <span className="text-muted-foreground">
@@ -100,6 +145,25 @@ export function HiredApplicationsSection({
           );
         })}
       </div>
+      {scheduling && (
+        <WorkScheduleDialog
+          open
+          onOpenChange={o => !o && setScheduling(null)}
+          candidateName="This VA"
+          hires={[
+            {
+              applicationId: scheduling._id,
+              jobTitle: schedulingJob?.title ?? 'This job',
+              clientName: schedulingJob
+                ? getClientName(schedulingJob.clientId)
+                : '',
+              employmentType: scheduling.employmentType,
+              officeHours: scheduling.officeHours,
+              jobType: schedulingJob?.jobType ?? null,
+            },
+          ]}
+        />
+      )}
       {editing && (
         <HireDatesDialog
           open
