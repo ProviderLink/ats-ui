@@ -47,7 +47,7 @@ export function JobPipelineBoard({ job }: JobPipelineBoardProps) {
   // Approved applications with no currentStage (common after migration or
   // direct-apply approvals) default to the first stage so they stay visible.
   const dnd = usePipelineBoardDnd(pairs, stages[0]?._id);
-  const rejectFlow = useBoardReject(applications);
+  const rejectFlow = useBoardReject(applications, replaceApplication);
   const hireFlow = useBoardHire(replaceApplication);
 
   if (stages.length === 0) {
