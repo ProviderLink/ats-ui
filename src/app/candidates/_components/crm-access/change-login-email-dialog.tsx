@@ -1,3 +1,4 @@
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,9 +9,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useUserStore } from '@/store/slices/users.store';
 import type { Candidate, User } from '@/store/types';
-import { useState } from 'react';
+import { ArrowDownIcon, LogOutIcon, MailIcon } from 'lucide-react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { looksLikeEmail, normalizeEmail } from './email-utils';
 
@@ -31,6 +34,7 @@ export function ChangeLoginEmailDialog({
   login,
   candidate,
 }: ChangeLoginEmailDialogProps) {
+  const uid = useId();
   const changeLoginEmail = useUserStore(s => s.changeLoginEmail);
   const current = normalizeEmail(login.email);
   const work = normalizeEmail(candidate.workEmail);
@@ -41,11 +45,18 @@ export function ChangeLoginEmailDialog({
   const [busy, setBusy] = useState(false);
 
   const next = normalizeEmail(value);
-  const invalid = !looksLikeEmail(next) || next === current;
-  const becomesWorkEmail = !!next && next !== personal && next !== work;
+  const problem = !next
+    ? null
+    : !looksLikeEmail(next)
+      ? 'This does not look like an email address.'
+      : next === current
+        ? 'This is already the login email.'
+        : null;
+  const canChange = !busy && !!next && !problem;
+  const becomesWorkEmail = canChange && next !== personal && next !== work;
 
   async function handleConfirm() {
-    if (invalid) return;
+    if (!canChange) return;
     setBusy(true);
     try {
       await changeLoginEmail(login._id, next);
@@ -73,54 +84,74 @@ export function ChangeLoginEmailDialog({
         <DialogHeader>
           <DialogTitle>Change CRM login email</DialogTitle>
           <DialogDescription>
-            Current login: <span className="font-medium">{current}</span>
+            The address {candidate.firstName} signs in to Arista CRM with.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2">
-          <Input
-            type="email"
-            value={value}
-            placeholder="name@company.com"
-            aria-label="New login email"
-            onChange={e => setValue(e.target.value)}
-          />
-          {quickPicks.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {quickPicks.map(p => (
-                <Button
-                  key={p.label}
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => setValue(p.email)}
-                >
-                  Use {p.label.toLowerCase()}
-                </Button>
-              ))}
-            </div>
-          )}
-          {becomesWorkEmail && looksLikeEmail(next) && (
-            <p className="text-xs text-muted-foreground">
-              Will also be saved as the VA’s work email.
-            </p>
-          )}
+          <div className="rounded-md border bg-muted/40 px-3 py-2">
+            <p className="text-xs text-muted-foreground">Current login</p>
+            <p className="text-sm font-medium break-all">{current}</p>
+          </div>
+          <div className="flex justify-center text-muted-foreground">
+            <ArrowDownIcon className="size-4" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={`${uid}-next`}>New login email</Label>
+            <Input
+              id={`${uid}-next`}
+              type="email"
+              value={value}
+              placeholder="name@company.com"
+              aria-invalid={!!problem}
+              onChange={e => setValue(e.target.value)}
+            />
+            {problem ? (
+              <p className="text-xs text-destructive">{problem}</p>
+            ) : (
+              becomesWorkEmail && (
+                <p className="text-xs text-muted-foreground">
+                  Also saved as {candidate.firstName}’s work email.
+                </p>
+              )
+            )}
+            {quickPicks.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {quickPicks.map(p => (
+                  <Button
+                    key={p.label}
+                    type="button"
+                    size="xs"
+                    variant={next === p.email ? 'secondary' : 'outline'}
+                    onClick={() => setValue(p.email)}
+                  >
+                    Use {p.label.toLowerCase()}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        <p className="rounded-md border bg-muted/40 p-3 text-sm">
-          {login.isInviteAccepted ? (
-            <>
-              {candidate.firstName} keeps their password but is signed out now
-              and signs in again with the new email. A notice goes to both the
-              old and the new address.
-            </>
-          ) : (
-            <>
+        {login.isInviteAccepted ? (
+          <Alert variant="warning">
+            <LogOutIcon />
+            <AlertTitle>{candidate.firstName} will be signed out</AlertTitle>
+            <AlertDescription>
+              Their password stays the same; they sign in again with the new
+              email. A notice goes to both the old and the new address.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert variant="muted">
+            <MailIcon />
+            <AlertTitle>A new invite is sent</AlertTitle>
+            <AlertDescription>
               {candidate.firstName} has not set a password yet. The old invite
-              link stops working and a new invite goes to the new address.
-            </>
-          )}
-        </p>
+              link stops working and a new one goes to the new address.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <DialogFooter>
           <Button
@@ -130,7 +161,7 @@ export function ChangeLoginEmailDialog({
           >
             Cancel
           </Button>
-          <Button disabled={busy || invalid} onClick={() => void handleConfirm()}>
+          <Button disabled={!canChange} onClick={() => void handleConfirm()}>
             {busy ? 'Changing…' : 'Change login email'}
           </Button>
         </DialogFooter>

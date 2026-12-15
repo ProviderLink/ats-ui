@@ -1,3 +1,4 @@
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,7 +9,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { tenureLabel, todayInputValue, toDayInputValue } from '@/lib/tenure';
+import { Label } from '@/components/ui/label';
+import {
+  earliestDate,
+  tenureLabel,
+  todayInputValue,
+  toDayInputValue,
+} from '@/lib/tenure';
+import { formatDate } from '@/lib/utils';
+import { CalendarCheckIcon } from 'lucide-react';
 import { useApplicationStore } from '@/store/slices/applications.store';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -50,12 +59,21 @@ export function HireDatesDialog({
   const [busy, setBusy] = useState(false);
 
   const changed = hires.filter(
-    h => values[h.applicationId] && values[h.applicationId] !== toDayInputValue(h.hiredAt)
+    h =>
+      values[h.applicationId] &&
+      values[h.applicationId] !== toDayInputValue(h.hiredAt)
   );
-  const invalid = hires.some(h => {
-    const v = values[h.applicationId];
-    return !v || v > max || v < '2000-01-01';
-  });
+  const problems = Object.fromEntries(
+    hires.map(h => [h.applicationId, dayProblem(values[h.applicationId], max)])
+  );
+  const invalid = Object.values(problems).some(Boolean);
+  const many = hires.length > 1;
+  const joined = earliestDate(
+    hires.map(h => {
+      const v = values[h.applicationId];
+      return v && !problems[h.applicationId] ? `${v}T12:00:00` : null;
+    })
+  );
 
   async function save() {
     if (invalid || changed.length === 0) return;
@@ -66,7 +84,9 @@ export function HireDatesDialog({
         await setHireDate(h.applicationId, values[h.applicationId]);
         saved++;
       }
-      toast.success(saved === 1 ? 'Hire date updated' : `${saved} hire dates updated`);
+      toast.success(
+        saved === 1 ? 'Hire date updated' : `${saved} hire dates updated`
+      );
       onSaved?.();
       onOpenChange(false);
     } catch (e) {
@@ -81,56 +101,76 @@ export function HireDatesDialog({
     <Dialog open={open} onOpenChange={o => !busy && onOpenChange(o)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Hire date</DialogTitle>
+          <DialogTitle>{many ? 'Hire dates' : 'Hire date'}</DialogTitle>
           <DialogDescription>
-            The day {candidateName} started. Tenure is counted from the
-            earliest hire date to today.
+            {many
+              ? `The day ${candidateName} started with each client. Tenure counts from the earliest date.`
+              : `The day ${candidateName} started with this client. Tenure counts from this date.`}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           {hires.map(h => {
             const v = values[h.applicationId] ?? '';
+            const problem = problems[h.applicationId];
+            const inputId = `hire-date-${h.applicationId}`;
+            const tenure = !problem ? tenureLabel(`${v}T12:00:00`) : '';
             return (
-              <label key={h.applicationId} className="block space-y-1">
-                <span className="block text-sm font-medium leading-tight">
-                  {h.jobTitle}
-                </span>
-                {h.clientName && (
-                  <span className="block text-xs text-muted-foreground">
-                    {h.clientName}
-                  </span>
-                )}
-                <div className="flex items-center gap-2">
+              <div key={h.applicationId} className="space-y-2">
+                <Label htmlFor={inputId} className="flex-col items-start gap-0">
+                  <span>{h.clientName || h.jobTitle}</span>
+                  {h.clientName && (
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {h.jobTitle}
+                    </span>
+                  )}
+                </Label>
+                <div className="flex items-center gap-3">
                   <Input
+                    id={inputId}
                     type="date"
                     value={v}
-                    min="2000-01-01"
+                    min={MIN_DAY}
                     max={max}
-                    aria-label={`Hire date for ${h.jobTitle}`}
+                    aria-invalid={!!problem}
                     onChange={e =>
                       setValues(prev => ({
                         ...prev,
                         [h.applicationId]: e.target.value,
                       }))
                     }
-                    className="h-8 w-44"
+                    className="w-44"
                   />
-                  {v && v <= max && (
-                    <span className="text-xs text-muted-foreground">
-                      {tenureLabel(`${v}T12:00:00`)}
+                  {tenure && (
+                    <span className="text-sm text-muted-foreground">
+                      {tenure === 'today' ? 'Starts today' : `${tenure} ago`}
                     </span>
                   )}
                 </div>
-                {v > max && (
-                  <span className="block text-xs text-destructive">
-                    The hire date cannot be in the future.
-                  </span>
+                {problem && (
+                  <p className="text-xs text-destructive">{problem}</p>
                 )}
-              </label>
+              </div>
             );
           })}
         </div>
+
+        {joined && (
+          <Alert variant="muted">
+            <CalendarCheckIcon />
+            <AlertTitle>
+              Joined {formatDate(joined)}
+              {tenureLabel(joined) && tenureLabel(joined) !== 'today'
+                ? ` · ${tenureLabel(joined)} tenure`
+                : ''}
+            </AlertTitle>
+            <AlertDescription>
+              {many
+                ? 'Shown on the Hired list as the joined date (earliest hire).'
+                : 'Shown on the Hired list as the joined date.'}
+            </AlertDescription>
+          </Alert>
+        )}
 
         <DialogFooter>
           <Button
@@ -144,10 +184,19 @@ export function HireDatesDialog({
             disabled={busy || invalid || changed.length === 0}
             onClick={() => void save()}
           >
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? 'Saving…' : many ? 'Save dates' : 'Save date'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
+}
+
+const MIN_DAY = '2000-01-01';
+
+function dayProblem(v: string | undefined, max: string): string | null {
+  if (!v) return 'Enter a date.';
+  if (v > max) return 'The hire date cannot be in the future.';
+  if (v < MIN_DAY) return 'Enter a date from the year 2000 or later.';
+  return null;
 }

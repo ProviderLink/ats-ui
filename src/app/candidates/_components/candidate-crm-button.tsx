@@ -1,8 +1,14 @@
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { usePermission } from '@/hooks/use-permission';
 import { useUserStore } from '@/store/slices/users.store';
 import type { Candidate } from '@/store/types';
-import { PencilIcon, ShieldCheckIcon } from 'lucide-react';
+import { AtSignIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ChangeLoginEmailDialog } from './crm-access/change-login-email-dialog';
 import { GiveCrmAccessDialog } from './crm-access/give-crm-access-dialog';
@@ -30,27 +36,41 @@ export function CandidateCrmButton({
   const hasCrmAccess = !!account?.isActive && !!account.appAccess?.includes('crm');
 
   if (hasCrmAccess && account) {
+    const pending = !account.isInviteAccepted;
     return (
       <>
-        <span
-          className="inline-flex items-center gap-1 rounded-full border border-pine-teal-500/60 bg-pine-teal-100 px-2 py-0.5 text-[11px] font-medium text-pine-teal-800 dark:bg-pine-teal-950/50 dark:text-pine-teal-400"
-          title={`CRM login: ${account.email}`}
-        >
-          <ShieldCheckIcon className="size-3" />
-          CRM Active
-          {!account.isInviteAccepted && (
-            <span className="text-amber-600 dark:text-amber-400">(invited)</span>
-          )}
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge
+              variant="outline"
+              className={
+                'h-8 rounded-md px-2.5 ' +
+                (pending
+                  ? 'cursor-default border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-300'
+                  : 'cursor-default border-pine-teal-500/60 bg-pine-teal-100 text-pine-teal-800 dark:bg-pine-teal-950/50 dark:text-pine-teal-400')
+              }
+            >
+              {pending ? <MailIcon /> : <ShieldCheckIcon />}
+              {pending ? 'CRM invite pending' : 'CRM active'}
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent>
+            <div className="space-y-0.5">
+              <p>Login: {account.email}</p>
+              {pending && (
+                <p className="opacity-80">Invite sent; no password set yet.</p>
+              )}
+            </div>
+          </TooltipContent>
+        </Tooltip>
         {hasPermission('team', 'manage') && (
           <Button
             size="sm"
             variant="outline"
-            className="h-7 gap-1 px-2 text-xs"
-            title={`CRM login: ${account.email}`}
+            className="gap-1.5"
             onClick={() => setDialog('change')}
           >
-            <PencilIcon className="size-3" />
+            <AtSignIcon />
             Change login email
           </Button>
         )}
@@ -66,17 +86,17 @@ export function CandidateCrmButton({
     );
   }
 
+  const restoring = !!account;
   return (
     <>
       <Button
         size="sm"
         variant="outline"
-        className="h-7 gap-1 px-2 text-xs border-pine-teal-400 bg-pine-teal-100 text-pine-teal-800 hover:bg-pine-teal-200 hover:text-pine-teal-900 dark:border-input dark:bg-input/30 dark:text-foreground dark:hover:bg-input/50 dark:hover:text-foreground"
+        className="gap-1.5 border-pine-teal-400 bg-pine-teal-100 text-pine-teal-800 hover:bg-pine-teal-200 hover:text-pine-teal-900 dark:border-input dark:bg-input/30 dark:text-foreground dark:hover:bg-input/50 dark:hover:text-foreground"
         onClick={() => setDialog('give')}
-        title="Send CRM portal invite to this VA"
       >
-        <ShieldCheckIcon className="size-3 text-pine-teal-700 dark:text-muted-foreground" />
-        Give CRM Portal Access
+        <ShieldCheckIcon className="text-pine-teal-700 dark:text-muted-foreground" />
+        {restoring ? 'Restore CRM Access' : 'Give CRM Portal Access'}
       </Button>
       {dialog === 'give' && (
         <GiveCrmAccessDialog

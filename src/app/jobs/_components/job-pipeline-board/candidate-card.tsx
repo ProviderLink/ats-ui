@@ -1,4 +1,9 @@
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { Candidate } from '@/store';
 import { BanIcon, UserCheckIcon } from 'lucide-react';
@@ -74,38 +79,46 @@ export function CandidateCard({
             {[yearsExp, salaryUsd].filter(Boolean).join(' · ')}
           </span>
           {onHire && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              title="Mark as hired for this job"
-              aria-label="Hire this candidate for the job"
-              className="shrink-0 border-green-300 bg-green-50 text-green-700 shadow-none hover:border-green-400 hover:bg-green-100 hover:text-green-800 dark:border-green-500/30 dark:bg-green-900/20 dark:text-green-400 dark:hover:bg-green-900/40"
-              onClick={e => {
-                e.stopPropagation();
-                onHire(e);
-              }}
-            >
-              <UserCheckIcon />
-              Hire
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  aria-label="Hire this candidate for the job"
+                  className="shrink-0 border-[#16a34a]/50 bg-[#16a34a]/10 text-[#166534] shadow-none hover:border-[#16a34a]/70 hover:bg-[#16a34a]/20 hover:text-[#14532d] dark:border-[#69c58a]/40 dark:bg-[#69c58a]/10 dark:text-[#69c58a] dark:hover:bg-[#69c58a]/20"
+                  onClick={e => {
+                    e.stopPropagation();
+                    onHire(e);
+                  }}
+                >
+                  <UserCheckIcon />
+                  Hire
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Mark as hired for this job</TooltipContent>
+            </Tooltip>
           )}
           {onDelete && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              title="Reject from this job"
-              aria-label="Reject this candidate from the job"
-              className="shrink-0 border-destructive/25 bg-destructive/5 text-destructive/80 shadow-none hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive dark:border-destructive/30 dark:bg-destructive/10 dark:hover:bg-destructive/20"
-              onClick={e => {
-                e.stopPropagation();
-                onDelete(e);
-              }}
-            >
-              <BanIcon />
-              Reject
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  aria-label="Reject this candidate from the job"
+                  className="shrink-0 border-destructive/25 bg-destructive/5 text-destructive/80 shadow-none hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive dark:border-destructive/30 dark:bg-destructive/10 dark:hover:bg-destructive/20"
+                  onClick={e => {
+                    e.stopPropagation();
+                    onDelete(e);
+                  }}
+                >
+                  <BanIcon />
+                  Reject
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reject from this job</TooltipContent>
+            </Tooltip>
           )}
         </div>
       )}

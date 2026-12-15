@@ -1,4 +1,5 @@
 import { TimezoneSelect } from '@/components/timezone-select';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -9,13 +10,23 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DEFAULT_TIMEZONE } from '@/lib/timezones';
 import { cn } from '@/lib/utils';
-import { DAY_SHORT, WEEK_ORDER, formatOfficeHours } from '@/lib/work-schedule';
+import {
+  DAY_SHORT,
+  WEEK_ORDER,
+  describeWorkload,
+  formatOfficeHours,
+  isOvernight,
+} from '@/lib/work-schedule';
 import { useApplicationStore } from '@/store/slices/applications.store';
 import { useSettingsStore } from '@/store/slices/settings.store';
 import type { EmploymentType, OfficeHours } from '@/store/types';
-import { useState } from 'react';
+import { BuildingIcon, ClockIcon } from 'lucide-react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 
 export interface WorkScheduleRow {
@@ -30,6 +41,8 @@ export interface WorkScheduleRow {
 
 interface Draft {
   employmentType: EmploymentType | null;
+  /** The type shown was taken from the job post and is not saved yet. */
+  typeFromJob: boolean;
   hasHours: boolean;
   days: number[];
   start: string;
@@ -38,16 +51,21 @@ interface Draft {
   note: string;
 }
 
+const WEEKDAYS = [1, 2, 3, 4, 5];
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
 function toDraft(row: WorkScheduleRow, defaultZone: string): Draft {
   const h = row.officeHours;
   const fromJob =
-    row.jobType === 'full_time' || row.jobType === 'part_time'
+    !row.employmentType &&
+    (row.jobType === 'full_time' || row.jobType === 'part_time')
       ? row.jobType
       : null;
   return {
     employmentType: row.employmentType ?? fromJob,
+    typeFromJob: !!fromJob,
     hasHours: !!h,
-    days: h?.days ?? [1, 2, 3, 4, 5],
+    days: h?.days ?? WEEKDAYS,
     start: h?.start ?? '08:00',
     end: h?.end ?? '17:00',
     timeZone: h?.timeZone ?? defaultZone,
@@ -66,13 +84,20 @@ function draftHours(d: Draft): OfficeHours | null {
   };
 }
 
-function draftProblem(d: Draft): string | null {
-  if (!d.hasHours) return null;
-  if (d.days.length === 0) return 'Choose at least one working day.';
-  if (!d.start || !d.end) return 'Enter a start and end time.';
-  if (d.start === d.end) return 'Start and end time cannot be the same.';
-  if (!d.timeZone) return 'Choose a time zone.';
-  return null;
+interface Problems {
+  days?: string;
+  time?: string;
+  zone?: string;
+}
+
+function draftProblems(d: Draft): Problems {
+  if (!d.hasHours) return {};
+  const p: Problems = {};
+  if (d.days.length === 0) p.days = 'Choose at least one working day.';
+  if (!d.start || !d.end) p.time = 'Enter a start and an end time.';
+  else if (d.start === d.end) p.time = 'Start and end time cannot be the same.';
+  if (!d.timeZone) p.zone = 'Choose a time zone.';
+  return p;
 }
 
 function sameHours(a: OfficeHours | null | undefined, b: OfficeHours | null) {
@@ -86,6 +111,9 @@ function sameHours(a: OfficeHours | null | undefined, b: OfficeHours | null) {
     (a.note || null) === (b.note || null)
   );
 }
+
+const sameSet = (a: number[], b: number[]) =>
+  a.length === b.length && a.every(x => b.includes(x));
 
 interface WorkScheduleDialogProps {
   open: boolean;
@@ -110,7 +138,9 @@ export function WorkScheduleDialog({
   const companyZone =
     useSettingsStore(s => s.settings?.companyTimezone) || DEFAULT_TIMEZONE;
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
-    Object.fromEntries(hires.map(h => [h.applicationId, toDraft(h, companyZone)]))
+    Object.fromEntries(
+      hires.map(h => [h.applicationId, toDraft(h, companyZone)])
+    )
   );
   const [busy, setBusy] = useState(false);
 
@@ -121,14 +151,19 @@ export function WorkScheduleDialog({
     .map(h => {
       const d = drafts[h.applicationId];
       const hours = draftHours(d);
-      const input: { employmentType?: EmploymentType | null; officeHours?: OfficeHours | null } = {};
-      if ((h.employmentType ?? null) !== d.employmentType) input.employmentType = d.employmentType;
+      const input: {
+        employmentType?: EmploymentType | null;
+        officeHours?: OfficeHours | null;
+      } = {};
+      if ((h.employmentType ?? null) !== d.employmentType)
+        input.employmentType = d.employmentType;
       if (!sameHours(h.officeHours, hours)) input.officeHours = hours;
       return { id: h.applicationId, input };
     })
     .filter(c => Object.keys(c.input).length > 0);
-  const problems = hires.map(h => draftProblem(drafts[h.applicationId]));
-  const invalid = problems.some(Boolean);
+  const invalid = hires.some(
+    h => Object.keys(draftProblems(drafts[h.applicationId])).length > 0
+  );
 
   async function save() {
     if (invalid || changes.length === 0) return;
@@ -150,146 +185,269 @@ export function WorkScheduleDialog({
     }
   }
 
+  const many = hires.length > 1;
+
   return (
     <Dialog open={open} onOpenChange={o => !busy && onOpenChange(o)}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Work schedule</DialogTitle>
           <DialogDescription>
-            {candidateName}’s employment type and office hours
-            {hires.length > 1 ? ', for each client' : ''}.
+            {many
+              ? `${candidateName} works for ${hires.length} clients. Set the employment type and office hours for each one.`
+              : `Set ${candidateName}’s employment type and office hours for this client.`}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5">
-          {hires.map((h, i) => {
-            const d = drafts[h.applicationId];
-            const preview = formatOfficeHours(draftHours(d));
-            return (
-              <div
-                key={h.applicationId}
-                className={cn('space-y-3', i > 0 && 'border-t pt-4')}
-              >
-                <div>
-                  <p className="text-sm font-medium leading-tight">{h.jobTitle}</p>
-                  {h.clientName && (
-                    <p className="text-xs text-muted-foreground">{h.clientName}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Employment type">
-                  {(
-                    [
-                      ['full_time', 'Full-time'],
-                      ['part_time', 'Part-time'],
-                      [null, 'Not set'],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <Button
-                      key={label}
-                      type="button"
-                      size="sm"
-                      role="radio"
-                      aria-checked={d.employmentType === value}
-                      variant={d.employmentType === value ? 'default' : 'outline'}
-                      className="h-7 text-xs"
-                      onClick={() => update(h.applicationId, { employmentType: value })}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={d.hasHours}
-                    onChange={e => update(h.applicationId, { hasHours: e.target.checked })}
-                    className="accent-primary"
-                  />
-                  Set office hours
-                </label>
-
-                {d.hasHours && (
-                  <div className="space-y-2.5 rounded-md border p-3">
-                    <div className="flex flex-wrap gap-1" aria-label="Working days">
-                      {WEEK_ORDER.map(day => {
-                        const on = d.days.includes(day);
-                        return (
-                          <button
-                            key={day}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() =>
-                              update(h.applicationId, {
-                                days: on ? d.days.filter(x => x !== day) : [...d.days, day],
-                              })
-                            }
-                            className={cn(
-                              'h-7 w-10 rounded-md border text-xs font-medium transition-colors',
-                              on
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'text-muted-foreground hover:bg-muted'
-                            )}
-                          >
-                            {DAY_SHORT[day]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Input
-                        type="time"
-                        value={d.start}
-                        aria-label="Start time"
-                        onChange={e => update(h.applicationId, { start: e.target.value })}
-                        className="h-8 w-32"
-                      />
-                      <span className="text-xs text-muted-foreground">to</span>
-                      <Input
-                        type="time"
-                        value={d.end}
-                        aria-label="End time"
-                        onChange={e => update(h.applicationId, { end: e.target.value })}
-                        className="h-8 w-32"
-                      />
-                    </div>
-                    <TimezoneSelect
-                      value={d.timeZone}
-                      onValueChange={v => update(h.applicationId, { timeZone: v })}
-                      className="h-8"
-                    />
-                    <Input
-                      value={d.note}
-                      maxLength={200}
-                      placeholder="Note (optional), e.g. 1 hour lunch at noon"
-                      aria-label="Office hours note"
-                      onChange={e => update(h.applicationId, { note: e.target.value })}
-                      className="h-8"
-                    />
-                    {problems[i] ? (
-                      <p className="text-xs text-destructive">{problems[i]}</p>
-                    ) : (
-                      preview && (
-                        <p className="text-xs text-muted-foreground">{preview}</p>
-                      )
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="space-y-4">
+          {hires.map(h => (
+            <HireScheduleFields
+              key={h.applicationId}
+              hire={h}
+              draft={drafts[h.applicationId]}
+              boxed={many}
+              onChange={patch => update(h.applicationId, patch)}
+            />
+          ))}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
-          <Button disabled={busy || invalid || changes.length === 0} onClick={() => void save()}>
-            {busy ? 'Saving…' : 'Save'}
+          <Button
+            disabled={busy || invalid || changes.length === 0}
+            onClick={() => void save()}
+          >
+            {busy ? 'Saving…' : 'Save schedule'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function HireScheduleFields({
+  hire,
+  draft: d,
+  boxed,
+  onChange,
+}: {
+  hire: WorkScheduleRow;
+  draft: Draft;
+  boxed: boolean;
+  onChange: (patch: Partial<Draft>) => void;
+}) {
+  const uid = useId();
+  const problems = draftProblems(d);
+  const hours = draftHours(d);
+  const summary = formatOfficeHours(hours);
+  const workload = describeWorkload(hours);
+  const overnight = d.hasHours && isOvernight(d.start, d.end);
+
+  return (
+    <section
+      aria-label={`${hire.jobTitle} schedule`}
+      className={cn('space-y-4', boxed && 'rounded-lg border p-4')}
+    >
+      <div className="flex items-start gap-2.5 rounded-md bg-muted/50 px-3 py-2">
+        <BuildingIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium leading-tight">
+            {hire.clientName || 'Client'}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {hire.jobTitle}
+          </p>
+        </div>
+      </div>
+
+      {/* Employment type */}
+      <div className="space-y-2">
+        <Label id={`${uid}-type`}>Employment type</Label>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          spacing={0}
+          aria-labelledby={`${uid}-type`}
+          value={d.employmentType ?? ''}
+          onValueChange={v =>
+            onChange({
+              employmentType: (v || null) as EmploymentType | null,
+              typeFromJob: false,
+            })
+          }
+          className="w-full"
+        >
+          <ToggleGroupItem
+            value="full_time"
+            className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          >
+            Full-time
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="part_time"
+            className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          >
+            Part-time
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <p className="text-xs text-muted-foreground">
+          {d.typeFromJob
+            ? 'Suggested from the job post. It is saved when you press Save.'
+            : d.employmentType
+              ? 'Click the selected option again to clear it.'
+              : 'Not set yet.'}
+        </p>
+      </div>
+
+      {/* Office hours */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor={`${uid}-hours`}>Office hours</Label>
+            <p className="text-xs text-muted-foreground">
+              {d.hasHours
+                ? 'The days and times this VA works for the client.'
+                : 'Off: no office hours are saved.'}
+            </p>
+          </div>
+          <Switch
+            id={`${uid}-hours`}
+            checked={d.hasHours}
+            onCheckedChange={v => onChange({ hasHours: v })}
+          />
+        </div>
+
+        {d.hasHours && (
+          <div className="space-y-4 rounded-lg border bg-card p-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label id={`${uid}-days`}>Working days</Label>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant={sameSet(d.days, WEEKDAYS) ? 'secondary' : 'ghost'}
+                    onClick={() => onChange({ days: WEEKDAYS })}
+                  >
+                    Mon–Fri
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant={sameSet(d.days, ALL_DAYS) ? 'secondary' : 'ghost'}
+                    onClick={() => onChange({ days: ALL_DAYS })}
+                  >
+                    Every day
+                  </Button>
+                </div>
+              </div>
+              <ToggleGroup
+                type="multiple"
+                variant="outline"
+                size="sm"
+                spacing={0}
+                aria-labelledby={`${uid}-days`}
+                value={d.days.map(String)}
+                onValueChange={v => onChange({ days: v.map(Number) })}
+                className="w-full"
+              >
+                {WEEK_ORDER.map(day => (
+                  <ToggleGroupItem
+                    key={day}
+                    value={String(day)}
+                    className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                  >
+                    {DAY_SHORT[day]}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {problems.days && (
+                <p className="text-xs text-destructive">{problems.days}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor={`${uid}-start`}>Starts</Label>
+                <Input
+                  id={`${uid}-start`}
+                  type="time"
+                  value={d.start}
+                  aria-invalid={!!problems.time}
+                  onChange={e => onChange({ start: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${uid}-end`}>Ends</Label>
+                <Input
+                  id={`${uid}-end`}
+                  type="time"
+                  value={d.end}
+                  aria-invalid={!!problems.time}
+                  onChange={e => onChange({ end: e.target.value })}
+                />
+              </div>
+              {(problems.time || overnight) && (
+                <p
+                  className={cn(
+                    'col-span-2 text-xs',
+                    problems.time ? 'text-destructive' : 'text-muted-foreground'
+                  )}
+                >
+                  {problems.time ??
+                    'The end time is earlier than the start, so the shift ends the next day.'}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Time zone of these hours</Label>
+              <TimezoneSelect
+                value={d.timeZone}
+                onValueChange={v => onChange({ timeZone: v })}
+              />
+              {problems.zone ? (
+                <p className="text-xs text-destructive">{problems.zone}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Usually the client’s time zone.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`${uid}-note`}>
+                Note{' '}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </Label>
+              <Input
+                id={`${uid}-note`}
+                value={d.note}
+                maxLength={200}
+                placeholder="e.g. 1 hour unpaid lunch at noon"
+                onChange={e => onChange({ note: e.target.value })}
+              />
+            </div>
+
+            {summary && Object.keys(problems).length === 0 && (
+              <Alert variant="muted">
+                <ClockIcon />
+                <AlertTitle>{summary}</AlertTitle>
+                {workload && <AlertDescription>{workload}</AlertDescription>}
+              </Alert>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

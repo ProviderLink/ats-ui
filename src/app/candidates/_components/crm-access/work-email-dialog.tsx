@@ -8,6 +8,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Trash2Icon } from 'lucide-react';
 import { useCandidateStore } from '@/store/slices/candidates.store';
 import type { Candidate } from '@/store/types';
 import { useState } from 'react';
@@ -50,35 +52,51 @@ export function WorkEmailDialog({
 
   return (
     <Dialog open={open} onOpenChange={o => !busy && onOpenChange(o)}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Work email</DialogTitle>
+          <DialogTitle>{saved ? 'Edit work email' : 'Add work email'}</DialogTitle>
           <DialogDescription>
-            {candidate.firstName}’s work address. Their personal email (
-            {candidate.email}) stays as it is.
+            {candidate.firstName}’s company address. It can be used as their
+            CRM login and for EOD reminders.
           </DialogDescription>
         </DialogHeader>
-        <Input
-          type="email"
-          value={value}
-          placeholder="name@company.com"
-          aria-label="Work email"
-          aria-invalid={invalid}
-          onChange={e => setValue(e.target.value)}
-        />
-        {samePersonal && (
-          <p className="text-xs text-destructive">
-            This is already the personal email.
-          </p>
-        )}
+
+        <div className="space-y-2">
+          <Label htmlFor="work-email-input">Work email</Label>
+          <Input
+            id="work-email-input"
+            type="email"
+            value={value}
+            placeholder="name@company.com"
+            aria-invalid={invalid}
+            autoFocus
+            onChange={e => setValue(e.target.value)}
+          />
+          {samePersonal ? (
+            <p className="text-xs text-destructive">
+              This is the personal email. Enter the company address.
+            </p>
+          ) : next && !looksLikeEmail(next) ? (
+            <p className="text-xs text-destructive">
+              This does not look like an email address.
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Personal email stays: {candidate.email}. The CRM login is not
+              changed here.
+            </p>
+          )}
+        </div>
+
         <DialogFooter className="sm:justify-between">
           {saved ? (
             <Button
               variant="ghost"
-              className="text-destructive hover:text-destructive"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
               disabled={busy}
               onClick={() => void save(null)}
             >
+              <Trash2Icon />
               Remove
             </Button>
           ) : (

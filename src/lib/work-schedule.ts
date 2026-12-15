@@ -55,5 +55,40 @@ export function zoneAbbrev(timeZone: string, at: Date = new Date()): string {
 /** "Mon–Fri · 8:00 AM–5:00 PM CST" */
 export function formatOfficeHours(h: OfficeHours | null | undefined): string {
   if (!h || h.days.length === 0) return '';
-  return `${formatDays(h.days)} · ${formatClock(h.start)}–${formatClock(h.end)} ${zoneAbbrev(h.timeZone)}`;
+  const nextDay = isOvernight(h.start, h.end) ? ' (next day)' : '';
+  return `${formatDays(h.days)} · ${formatClock(h.start)}–${formatClock(h.end)}${nextDay} ${zoneAbbrev(h.timeZone)}`;
+}
+
+function minutesOf(hhmm: string): number | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** True when the end time is earlier than the start: the shift ends next day. */
+export function isOvernight(start: string, end: string): boolean {
+  const s = minutesOf(start);
+  const e = minutesOf(end);
+  return s !== null && e !== null && e < s;
+}
+
+/** Length of one shift in minutes (overnight aware), or null if unreadable. */
+export function shiftMinutes(start: string, end: string): number | null {
+  const s = minutesOf(start);
+  const e = minutesOf(end);
+  if (s === null || e === null || s === e) return null;
+  return e > s ? e - s : 24 * 60 - s + e;
+}
+
+/** 510 -> "8.5 h", 480 -> "8 h". */
+export function formatHours(minutes: number): string {
+  const h = Math.round((minutes / 60) * 10) / 10;
+  return `${h} h`;
+}
+
+/** "8 h a day · 40 h a week" for a schedule's summary line. */
+export function describeWorkload(h: OfficeHours | null | undefined): string {
+  if (!h) return '';
+  const per = shiftMinutes(h.start, h.end);
+  if (per === null || h.days.length === 0) return '';
+  return `${formatHours(per)} a day · ${formatHours(per * h.days.length)} a week`;
 }

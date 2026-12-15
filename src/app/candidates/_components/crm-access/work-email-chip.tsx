@@ -1,6 +1,13 @@
+import { IconActionButton } from '@/components/icon-action-button';
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { usePermission } from '@/hooks/use-permission';
 import type { Candidate } from '@/store/types';
-import { BuildingIcon, PencilIcon, PlusIcon } from 'lucide-react';
+import { BuildingIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { WorkEmailDialog } from './work-email-dialog';
 
@@ -25,35 +32,36 @@ export function WorkEmailChip({
     <>
       {work ? (
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <BuildingIcon className="size-3.5" />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <BuildingIcon className="size-3.5 shrink-0" aria-label="Work email" />
+            </TooltipTrigger>
+            <TooltipContent>Work email</TooltipContent>
+          </Tooltip>
           <a
             href={`mailto:${work}`}
-            className="hover:text-foreground transition-colors"
-            title="Work email"
+            className="transition-colors hover:text-foreground"
           >
             {work}
           </a>
           {canEdit && (
-            <button
-              type="button"
-              aria-label="Edit work email"
-              title="Edit work email"
-              className="rounded p-0.5 hover:bg-muted hover:text-foreground"
+            <IconActionButton
+              label="Edit work email"
               onClick={() => setOpen(true)}
-            >
-              <PencilIcon className="size-3" />
-            </button>
+            />
           )}
         </span>
       ) : (
-        <button
+        <Button
           type="button"
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          variant="ghost"
+          size="xs"
+          className="-ml-2 w-fit text-muted-foreground"
           onClick={() => setOpen(true)}
         >
-          <PlusIcon className="size-3.5" />
+          <PlusIcon />
           Add work email
-        </button>
+        </Button>
       )}
       {open && (
         <WorkEmailDialog open onOpenChange={setOpen} candidate={candidate} />

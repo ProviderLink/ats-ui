@@ -118,6 +118,7 @@ export function CandidateDetailBody({
           <>
             <Separator />
             <HiredApplicationsSection
+              candidateName={`${c.firstName} ${c.lastName}`.trim()}
               applications={applications}
               jobs={jobs}
               users={users}

@@ -1,3 +1,4 @@
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,11 +9,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { useCandidateStore } from '@/store/slices/candidates.store';
 import { useUserStore } from '@/store/slices/users.store';
 import type { Candidate } from '@/store/types';
-import { useState, type ReactNode } from 'react';
+import { BuildingIcon, MailIcon, RotateCcwIcon, SendIcon, UserIcon } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { looksLikeEmail, normalizeEmail } from './email-utils';
 
@@ -36,25 +40,36 @@ export function GiveCrmAccessDialog({
   candidate,
   existingLoginEmail,
 }: GiveCrmAccessDialogProps) {
+  const uid = useId();
   const provisionVA = useUserStore(s => s.provisionVA);
   const setWorkEmail = useCandidateStore(s => s.setWorkEmail);
   const savedWork = normalizeEmail(candidate.workEmail);
   const [workInput, setWorkInput] = useState(savedWork);
   const [choice, setChoice] = useState<Choice>(savedWork ? 'work' : 'personal');
+  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const work = normalizeEmail(workInput);
   const personal = normalizeEmail(candidate.email);
-  const workInvalid =
-    choice === 'work' && (!looksLikeEmail(work) || work === personal);
+  const workProblem =
+    choice !== 'work'
+      ? null
+      : !work
+        ? 'Enter the work email.'
+        : !looksLikeEmail(work)
+          ? 'This does not look like an email address.'
+          : work === personal
+            ? 'This is the personal email. Choose “Personal email” instead.'
+            : null;
   const target = existingLoginEmail
     ? normalizeEmail(existingLoginEmail)
     : choice === 'work'
       ? work
       : personal;
+  const canSend = !busy && (!!existingLoginEmail || !workProblem);
 
   async function handleConfirm() {
-    if (!existingLoginEmail && workInvalid) return;
+    if (!canSend) return;
     setBusy(true);
     try {
       // A new or edited work email is saved on the candidate first, so the
@@ -63,7 +78,11 @@ export function GiveCrmAccessDialog({
         await setWorkEmail(candidate._id, work);
       }
       await provisionVA(candidate._id, target);
-      toast.success(`CRM invite sent to ${target}`);
+      toast.success(
+        existingLoginEmail
+          ? `CRM access turned back on for ${target}`
+          : `CRM invite sent to ${target}`
+      );
       onOpenChange(false);
     } catch (e) {
       toast.error((e as Error).message || 'Failed to give CRM access');
@@ -76,58 +95,85 @@ export function GiveCrmAccessDialog({
     <Dialog open={open} onOpenChange={o => !busy && onOpenChange(o)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Give CRM portal access</DialogTitle>
+          <DialogTitle>
+            {existingLoginEmail ? 'Restore CRM portal access' : 'Give CRM portal access'}
+          </DialogTitle>
           <DialogDescription>
-            {candidate.firstName} gets an invite to set a password. The address
-            it goes to becomes their Arista CRM login. The link expires in 24
-            hours.
+            {existingLoginEmail
+              ? `${candidate.firstName} had CRM access before. It is turned back on with the same login.`
+              : `Choose the address ${candidate.firstName} will sign in with. The invite to set a password goes there.`}
           </DialogDescription>
         </DialogHeader>
 
         {existingLoginEmail ? (
-          <p className="rounded-md border bg-muted/40 p-3 text-sm">
-            This VA had CRM access before. It will be turned back on for{' '}
-            <span className="font-medium">{existingLoginEmail}</span>. To use
-            another address, give access first, then use “Change login email”.
-          </p>
+          <Alert variant="muted">
+            <RotateCcwIcon />
+            <AlertTitle>Login: {existingLoginEmail}</AlertTitle>
+            <AlertDescription>
+              To use another address, restore access first, then use “Change
+              login email”.
+            </AlertDescription>
+          </Alert>
         ) : (
-          <div className="space-y-2">
-            <ChoiceRow
+          <RadioGroup
+            value={choice}
+            onValueChange={v => setChoice(v as Choice)}
+            aria-label="Address for the CRM login"
+            className="gap-2"
+          >
+            <ChoiceCard
+              id={`${uid}-work`}
+              value="work"
               checked={choice === 'work'}
-              onSelect={() => setChoice('work')}
-              label="Work email"
+              icon={<BuildingIcon />}
+              title="Work email"
+              hint={choice === 'work' ? 'Recommended for CRM access' : savedWork || 'Recommended · not saved yet'}
             >
-              <Input
-                type="email"
-                value={workInput}
-                placeholder="name@company.com"
-                aria-label="Work email"
-                aria-invalid={choice === 'work' && workInvalid && !!work}
-                onFocus={() => setChoice('work')}
-                onChange={e => setWorkInput(e.target.value)}
-                className="mt-1.5 h-8"
-              />
-              {choice === 'work' && work && work === personal && (
-                <p className="mt-1 text-xs text-destructive">
-                  This is the personal email. Pick “Personal email” instead.
-                </p>
+              {choice === 'work' && (
+                <div className="space-y-1.5 pt-2">
+                  <Input
+                    type="email"
+                    value={workInput}
+                    placeholder="name@company.com"
+                    aria-label="Work email"
+                    aria-invalid={touched && !!workProblem}
+                    autoFocus={!savedWork}
+                    onBlur={() => setTouched(true)}
+                    onChange={e => setWorkInput(e.target.value)}
+                  />
+                  {touched && workProblem ? (
+                    <p className="text-xs text-destructive">{workProblem}</p>
+                  ) : (
+                    work &&
+                    work !== savedWork &&
+                    !workProblem && (
+                      <p className="text-xs text-muted-foreground">
+                        Also saved as {candidate.firstName}’s work email.
+                      </p>
+                    )
+                  )}
+                </div>
               )}
-              {work && work !== savedWork && !workInvalid && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Will also be saved as the VA’s work email.
-                </p>
-              )}
-            </ChoiceRow>
-            <ChoiceRow
+            </ChoiceCard>
+            <ChoiceCard
+              id={`${uid}-personal`}
+              value="personal"
               checked={choice === 'personal'}
-              onSelect={() => setChoice('personal')}
-              label="Personal email"
-            >
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {candidate.email}
-              </p>
-            </ChoiceRow>
-          </div>
+              icon={<UserIcon />}
+              title="Personal email"
+              hint={candidate.email}
+            />
+          </RadioGroup>
+        )}
+
+        {!existingLoginEmail && target && !workProblem && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MailIcon className="size-3.5 shrink-0" />
+            <span>
+              Invite goes to <span className="font-medium text-foreground">{target}</span>.
+              The link works for 24 hours.
+            </span>
+          </p>
         )}
 
         <DialogFooter>
@@ -139,10 +185,20 @@ export function GiveCrmAccessDialog({
             Cancel
           </Button>
           <Button
-            disabled={busy || (!existingLoginEmail && workInvalid)}
-            onClick={() => void handleConfirm()}
+            disabled={!canSend}
+            onClick={() => {
+              setTouched(true);
+              void handleConfirm();
+            }}
           >
-            {busy ? 'Sending…' : 'Send invite'}
+            {existingLoginEmail ? <RotateCcwIcon /> : <SendIcon />}
+            {busy
+              ? existingLoginEmail
+                ? 'Restoring…'
+                : 'Sending…'
+              : existingLoginEmail
+                ? 'Restore access'
+                : 'Send invite'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -150,36 +206,45 @@ export function GiveCrmAccessDialog({
   );
 }
 
-function ChoiceRow({
+function ChoiceCard({
+  id,
+  value,
   checked,
-  onSelect,
-  label,
+  icon,
+  title,
+  hint,
   children,
 }: {
+  id: string;
+  value: Choice;
   checked: boolean;
-  onSelect: () => void;
-  label: string;
-  children: ReactNode;
+  icon: ReactNode;
+  title: string;
+  hint?: string | null;
+  children?: ReactNode;
 }) {
   return (
     <div
       className={cn(
-        'flex gap-2.5 rounded-md border p-3 transition-colors',
+        'rounded-lg border p-3 transition-colors',
         checked ? 'border-primary bg-primary/5' : 'hover:bg-muted/40'
       )}
     >
-      <input
-        type="radio"
-        name="crm-invite-email"
-        checked={checked}
-        onChange={onSelect}
-        aria-label={label}
-        className="mt-1 accent-primary"
-      />
-      <div className="min-w-0 flex-1" onClick={onSelect}>
-        <p className="text-sm font-medium">{label}</p>
-        {children}
+      <div className="flex items-start gap-3">
+        <RadioGroupItem id={id} value={value} className="mt-0.5" />
+        <Label htmlFor={id} className="flex-1 cursor-pointer flex-col items-start gap-0.5">
+          <span className="flex items-center gap-1.5 [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
+            {icon}
+            {title}
+          </span>
+          {hint && (
+            <span className="text-xs font-normal text-muted-foreground break-all">
+              {hint}
+            </span>
+          )}
+        </Label>
       </div>
+      {children && <div className="pl-7">{children}</div>}
     </div>
   );
 }
