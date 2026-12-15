@@ -1,10 +1,15 @@
 import { Button } from '@/components/ui/button';
+import type { Candidate } from '@/store/types';
 import { MailIcon, StarIcon } from 'lucide-react';
 import { AddToAnotherJobButton } from './add-to-another-job-button';
 import { CandidateCrmButton } from './candidate-crm-button';
 import { MarkIneligibleButton } from './mark-ineligible-button';
 
 interface HiredActionsBarProps {
+  candidate: Pick<
+    Candidate,
+    '_id' | 'firstName' | 'email' | 'workEmail' | 'status'
+  >;
   candidateId: string;
   candidateName: string;
   inTalentPool: boolean;
@@ -17,6 +22,7 @@ interface HiredActionsBarProps {
 }
 
 export function HiredActionsBar({
+  candidate,
   candidateId,
   candidateName,
   inTalentPool,
@@ -49,7 +55,7 @@ export function HiredActionsBar({
         <StarIcon className="size-3.5" />
         {inTalentPool ? 'Remove from Pool' : 'Add to Pool'}
       </Button>
-      <CandidateCrmButton candidateId={candidateId} candidateStatus="hired" />
+      <CandidateCrmButton candidate={candidate} />
       <AddToAnotherJobButton
         disabled={loading || !hasOpenJobs}
         hasOpenJobs={hasOpenJobs}

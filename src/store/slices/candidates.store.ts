@@ -305,6 +305,16 @@ export const useCandidateStore = create<CandidateState & CandidateActions>()(
           useApplicationStore.getState()._removeByCandidateId(id);
         },
 
+        setWorkEmail: (id, workEmail) =>
+          mutate(
+            () =>
+              patchJson<Candidate>(`/ats/candidates/${id}/work-email`, {
+                workEmail,
+              }),
+            (s, c) => replaceCandidate(s, id, c),
+            false
+          ),
+
         updateTalentPool: async (id, action, notes) => {
           await mutate(
             () =>

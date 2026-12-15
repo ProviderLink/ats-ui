@@ -61,6 +61,8 @@ export interface Candidate {
   firstName: string;
   lastName: string;
   email: string;
+  /** Hired VA's work address; may be their CRM login. */
+  workEmail?: string | null;
   phone: string;
   avatar?: string | null;
   resumeUrl: string;

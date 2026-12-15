@@ -29,7 +29,10 @@ export interface UserActions {
   uploadAvatar: (file: File) => Promise<User>;
   remove: (id: string) => Promise<void>;
   provisionClient: (clientId: string) => Promise<User>;
-  provisionVA: (candidateId: string) => Promise<User>;
+  /** `email`: the VA's work or personal email (server default: work, else personal). */
+  provisionVA: (candidateId: string, email?: string) => Promise<User>;
+  /** Moves a VA's CRM login to another address. */
+  changeLoginEmail: (userId: string, email: string) => Promise<User>;
   revokeCrmAccess: (userId: string) => Promise<User>;
   reset: () => void;
   _patch: (user: User) => void;

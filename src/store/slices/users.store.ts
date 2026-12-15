@@ -186,10 +186,23 @@ export const useUserStore = create<UserState & UserActions>()(
             (s, user) => upsertUser(s, user)
           ),
 
-        provisionVA: candidateId =>
+        provisionVA: (candidateId, email) =>
           mutate(
-            () => postJson<User>('/shared/users/provision-va', { candidateId }),
+            () =>
+              postJson<User>('/shared/users/provision-va', {
+                candidateId,
+                ...(email ? { email } : {}),
+              }),
             (s, user) => upsertUser(s, user)
+          ),
+
+        changeLoginEmail: (userId, email) =>
+          mutate(
+            () =>
+              postJson<User>(`/shared/users/${userId}/change-login-email`, {
+                email,
+              }),
+            (s, user) => replaceUser(s, userId, user)
           ),
 
         revokeCrmAccess: userId =>

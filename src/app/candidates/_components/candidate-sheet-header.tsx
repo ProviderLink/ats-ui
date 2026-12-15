@@ -8,6 +8,7 @@ import { getTagIds } from '@/lib/tags';
 import { cn } from '@/lib/utils';
 import type { Candidate, Tag } from '@/store/types';
 import { AiRecheckButton } from './ai-recheck-button';
+import { WorkEmailChip } from './crm-access/work-email-chip';
 import { BriefcaseIcon, MailIcon, PhoneIcon, SparklesIcon, StarIcon } from 'lucide-react';
 
 interface CandidateSheetHeaderProps {
@@ -83,6 +84,7 @@ export function CandidateSheetHeader({
               <MailIcon className="size-3.5" />
               {c.email}
             </a>
+            <WorkEmailChip candidate={c} />
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <PhoneIcon className="size-3.5" />
               {c.phone}

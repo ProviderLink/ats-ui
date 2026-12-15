@@ -29,6 +29,8 @@ export interface CandidateActions {
   create: (data: CreateCandidateDto) => Promise<Candidate>;
   update: (id: string, data: UpdateCandidateDto) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Sets (or clears, with null) a hired VA's work email. */
+  setWorkEmail: (id: string, workEmail: string | null) => Promise<Candidate>;
   updateTalentPool: (
     id: string,
     action: 'add' | 'remove',

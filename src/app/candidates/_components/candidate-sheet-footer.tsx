@@ -91,6 +91,7 @@ export function CandidateSheetFooter({
   if (c.status === 'hired') {
     return (
       <HiredActionsBar
+        candidate={c}
         candidateId={c._id}
         candidateName={`${c.firstName} ${c.lastName}`}
         inTalentPool={c.inTalentPool}
