@@ -35,6 +35,8 @@ export interface ApplicationActions {
   approve: (id: string) => Promise<void>;
   moveStage: (id: string, stageId: string) => Promise<void>;
   hire: (id: string) => Promise<void>;
+  /** Corrects a hire record's date; `day` is YYYY-MM-DD. */
+  setHireDate: (id: string, day: string) => Promise<void>;
   reject: (
     id: string,
     payload?: {

@@ -1,7 +1,12 @@
+import { HireDatesDialog } from '@/components/hire-dates-dialog';
 import { Badge } from '@/components/ui/badge';
+import { usePermission } from '@/hooks/use-permission';
+import { tenureLabel } from '@/lib/tenure';
 import { phaseConfig } from '@/lib/candidate-styles';
 import { formatDate } from '@/lib/utils';
 import type { Application, Job } from '@/store/types';
+import { PencilIcon } from 'lucide-react';
+import { useState } from 'react';
 import { SectionLabel } from './section-label';
 
 interface HiredApplicationsSectionProps {
@@ -17,8 +22,12 @@ export function HiredApplicationsSection({
   users,
   getClientName,
 }: HiredApplicationsSectionProps) {
+  const { hasPermission } = usePermission();
+  const canEdit = hasPermission('candidates', 'write');
+  const [editing, setEditing] = useState<Application | null>(null);
   const hiredApps = applications.filter(a => a.phase === 'hired');
   if (hiredApps.length === 0) return null;
+  const editingJob = editing ? jobs.find(j => j._id === editing.jobId) : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -55,8 +64,24 @@ export function HiredApplicationsSection({
                     <span className="text-muted-foreground">
                       Hired Date
                     </span>
-                    <span className="font-medium">
+                    <span className="flex items-center gap-1.5 font-medium">
                       {formatDate(app.hiredAt)}
+                      {tenureLabel(app.hiredAt) && (
+                        <span className="font-normal text-muted-foreground">
+                          · {tenureLabel(app.hiredAt)}
+                        </span>
+                      )}
+                      {canEdit && (
+                        <button
+                          type="button"
+                          aria-label="Edit hire date"
+                          title="Edit hire date"
+                          className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          onClick={() => setEditing(app)}
+                        >
+                          <PencilIcon className="size-3" />
+                        </button>
+                      )}
                     </span>
                   </div>
                 )}
@@ -75,6 +100,21 @@ export function HiredApplicationsSection({
           );
         })}
       </div>
+      {editing && (
+        <HireDatesDialog
+          open
+          onOpenChange={o => !o && setEditing(null)}
+          candidateName="this VA"
+          hires={[
+            {
+              applicationId: editing._id,
+              jobTitle: editingJob?.title ?? 'This job',
+              clientName: editingJob ? getClientName(editingJob.clientId) : '',
+              hiredAt: editing.hiredAt,
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }

@@ -177,6 +177,8 @@ export const useApplicationStore = create<
         moveStage: (id, stageId) => transition(id, 'stage', { stageId }, false),
 
         hire: id => transition(id, 'hire', {}, false),
+        setHireDate: (id, day) =>
+          transition(id, 'hire-date', { hiredAt: day }, false),
 
         reject: (id, payload) =>
           transition(id, 'reject', {

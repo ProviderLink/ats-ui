@@ -3,11 +3,12 @@ import { ColHeader } from '@/components/candidate-table/col-header';
 import { SortHeader } from '@/components/candidate-table/sort-header';
 import { TagList } from '@/components/tag-list';
 import { Checkbox } from '@/components/ui/checkbox';
-import { formatDate } from '@/lib/utils';
+import { earliestDate } from '@/lib/tenure';
 import type { Candidate } from '@/store/types';
 import type { ColumnDef } from '@tanstack/react-table';
 import { EllipsisIcon } from 'lucide-react';
 import type { HireInfo, OtherActivity } from '../../_utils/hired-data';
+import { HiredDateCell } from './hired-date-cell';
 import { HiredForCell } from './hired-for-cell';
 import { HiredRowActions } from './hired-row-actions';
 import { OtherActivityCell } from './other-activity-cell';
@@ -23,6 +24,8 @@ interface HiredColumnsOptions {
   onAssign: (candidate: Candidate) => void;
   onEmail: (candidate: Candidate) => void;
   onToggleTalentPool: (candidate: Candidate) => void;
+  /** After a hire date is edited: reload the page's own applications. */
+  onHireDatesSaved: () => void;
 }
 
 export function buildHiredColumns({
@@ -36,6 +39,7 @@ export function buildHiredColumns({
   onAssign,
   onEmail,
   onToggleTalentPool,
+  onHireDatesSaved,
 }: HiredColumnsOptions): ColumnDef<Candidate>[] {
   return [
     {
@@ -92,15 +96,18 @@ export function buildHiredColumns({
     },
     {
       id: 'hiredDate',
-      accessorFn: row => hireInfo.get(row._id)?.[0]?.hiredAt ?? row.createdAt,
+      // Joined = the earliest hire; tenure is counted from it.
+      accessorFn: row =>
+        earliestDate((hireInfo.get(row._id) ?? []).map(i => i.hiredAt)) ??
+        row.createdAt,
       header: () => <ColHeader>Hired Date</ColHeader>,
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground">
-          {formatDate(
-            hireInfo.get(row.original._id)?.[0]?.hiredAt ??
-              row.original.createdAt
-          )}
-        </span>
+        <HiredDateCell
+          candidateName={`${row.original.firstName} ${row.original.lastName}`}
+          infos={hireInfo.get(row.original._id)}
+          fallbackDate={row.original.createdAt}
+          onSaved={onHireDatesSaved}
+        />
       ),
     },
     {

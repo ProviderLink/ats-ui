@@ -1,6 +1,7 @@
 import type { Application, Candidate, Client, Job } from '@/store/types';
 
 export interface HireInfo {
+  applicationId: string;
   jobTitle: string;
   clientName: string;
   hiredAt: string;
@@ -25,11 +26,18 @@ export function buildHireInfo(
     const job = jobById.get(a.jobId);
     const infos = map.get(a.candidateId) ?? [];
     infos.push({
+      applicationId: a._id,
       jobTitle: job?.title ?? a.jobId,
       clientName: job ? (clientNameById.get(job.clientId) ?? '') : '',
       hiredAt: a.hiredAt ?? a.createdAt,
     });
     map.set(a.candidateId, infos);
+  }
+  // Newest first, as the doc comment promises ("Hired For" shows the latest).
+  for (const infos of map.values()) {
+    infos.sort(
+      (x, y) => new Date(y.hiredAt).getTime() - new Date(x.hiredAt).getTime()
+    );
   }
   return map;
 }
