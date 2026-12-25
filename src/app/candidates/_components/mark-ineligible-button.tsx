@@ -26,16 +26,12 @@ export function MarkIneligibleButton({
 }: MarkIneligibleButtonProps) {
   const isAdmin = useAuthStore(s => s.user?.roles.includes('admin') ?? false);
   const markHiredIneligible = useCandidateStore(s => s.markHiredIneligible);
-  const revokeCrmAccess = useUserStore(s => s.revokeCrmAccess);
-  // Turning off the login closes the whole account, so only offer it for a
-  // plain VA account, never for someone who is also on the team.
-  const crmUser = useUserStore(s =>
-    s.items.find(
+  const hasTeamAccount = useUserStore(s =>
+    s.items.some(
       u =>
         u.candidateRef === candidateId &&
         u.isActive &&
-        u.appAccess?.includes('crm') &&
-        u.roles?.every(role => role === 'va')
+        u.roles?.some(role => role !== 'va')
     )
   );
   const [open, setOpen] = useState(false);
@@ -43,24 +39,11 @@ export function MarkIneligibleButton({
 
   if (!isAdmin) return null;
 
-  async function handleConfirm({
-    revokeCrm,
-    ...payload
-  }: MarkIneligiblePayload) {
+  async function handleConfirm(payload: MarkIneligiblePayload) {
     setSubmitting(true);
     try {
       await markHiredIneligible(candidateId, payload);
       toast.success(`${candidateName} moved to Ineligible`);
-      // Already saved at this point, so a login problem is reported on its own.
-      if (revokeCrm && crmUser) {
-        await revokeCrmAccess(crmUser._id).then(
-          () => toast.success('CRM login turned off'),
-          (e: Error) =>
-            toast.error(
-              `${candidateName} is now ineligible, but their CRM login is still on: ${e.message}`
-            )
-        );
-      }
       setOpen(false);
       onDone();
     } catch (e) {
@@ -86,7 +69,7 @@ export function MarkIneligibleButton({
         open={open}
         onOpenChange={setOpen}
         candidateName={candidateName}
-        hasCrmLogin={!!crmUser}
+        hasTeamAccount={hasTeamAccount}
         submitting={submitting}
         onConfirm={handleConfirm}
       />

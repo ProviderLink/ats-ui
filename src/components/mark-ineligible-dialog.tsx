@@ -7,7 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useDispositionReasonsStore } from '@/store/slices/disposition-reasons.store';
@@ -17,16 +16,17 @@ import { ReasonPicker } from './reject/reason-picker';
 export interface MarkIneligiblePayload {
   rejectionReasonId: string;
   internalNotes?: string;
-  /** Also turn off the VA's CRM login. */
-  revokeCrm: boolean;
 }
 
 interface MarkIneligibleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   candidateName: string;
-  /** Whether they have a CRM login that can be turned off here. */
-  hasCrmLogin: boolean;
+  /**
+   * Their account is also a team account. The server leaves such a login on,
+   * because turning it off would close their ATS access too.
+   */
+  hasTeamAccount: boolean;
   submitting: boolean;
   onConfirm: (payload: MarkIneligiblePayload) => void;
 }
@@ -46,7 +46,7 @@ export function MarkIneligibleDialog(props: MarkIneligibleDialogProps) {
 function MarkIneligibleForm({
   onOpenChange,
   candidateName,
-  hasCrmLogin,
+  hasTeamAccount,
   submitting,
   onConfirm,
 }: MarkIneligibleDialogProps) {
@@ -55,7 +55,6 @@ function MarkIneligibleForm({
   const fetchActive = useDispositionReasonsStore(s => s.fetchActive);
   const [reasonId, setReasonId] = useState('');
   const [notes, setNotes] = useState('');
-  const [revokeCrm, setRevokeCrm] = useState(false);
 
   useEffect(() => {
     fetchActive();
@@ -105,23 +104,11 @@ function MarkIneligibleForm({
             rows={3}
           />
         </div>
-        {hasCrmLogin && (
-          <div className="flex items-start gap-2 rounded-md border bg-muted/40 px-3 py-2">
-            <Checkbox
-              id="mark-ineligible-revoke-crm"
-              className="mt-0.5"
-              checked={revokeCrm}
-              onCheckedChange={v => setRevokeCrm(v === true)}
-            />
-            <Label
-              htmlFor="mark-ineligible-revoke-crm"
-              className="block text-xs font-normal leading-relaxed"
-            >
-              Also turn off their CRM login. They are signed out right away. If
-              you leave this unticked, they can still use the CRM.
-            </Label>
-          </div>
-        )}
+        <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs leading-relaxed">
+          {hasTeamAccount
+            ? 'Their CRM assignments end today. Their login stays on because it is also a team account; you can change that in Team.'
+            : 'If they use the CRM, their login is turned off right away and their assignments end today.'}
+        </p>
       </div>
 
       <DialogFooter>
@@ -138,7 +125,6 @@ function MarkIneligibleForm({
           onClick={() =>
             onConfirm({
               rejectionReasonId: reasonId,
-              revokeCrm,
               ...(internalNotes ? { internalNotes } : {}),
             })
           }

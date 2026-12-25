@@ -24,7 +24,7 @@ import type { Client } from '@/store/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2Icon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   getClientFormSchema,
   COMPANY_SIZES,
@@ -73,6 +73,7 @@ export function NewClientSheet({
     resolver: zodResolver(getClientFormSchema(isEdit)),
     defaultValues: getClientFormDefaults(client),
   });
+  const status = useWatch({ control, name: 'status' });
 
   useEffect(() => {
     if (open) {
@@ -209,6 +210,12 @@ export function NewClientSheet({
                     </Select>
                   )}
                 />
+                {client.status === 'active' && status !== 'active' && (
+                  <p className="w-0 min-w-full text-xs text-muted-foreground">
+                    Saving turns off this client&apos;s CRM login and puts their
+                    VAs&apos; assignments on hold.
+                  </p>
+                )}
               </FormField>
             )}
 

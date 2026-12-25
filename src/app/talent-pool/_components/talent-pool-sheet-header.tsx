@@ -1,3 +1,4 @@
+import { EditCandidateButton } from '@/components/candidate-form/edit-candidate-button';
 import { HeaderBackdrop } from '@/components/header-backdrop';
 import { TagsSelector } from '@/components/tags-selector';
 import { Badge } from '@/components/ui/badge';
@@ -67,12 +68,15 @@ export function TalentPoolSheetHeader({
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="min-w-0">
-            <p
-              className="truncate text-base font-semibold leading-tight"
-              title={fullName}
-            >
-              {fullName}
-            </p>
+            <div className="flex items-center gap-1">
+              <p
+                className="truncate text-base font-semibold leading-tight"
+                title={fullName}
+              >
+                {fullName}
+              </p>
+              <EditCandidateButton candidate={c} />
+            </div>
             {latestRole && (
               <p
                 className="mt-0.5 truncate text-sm text-muted-foreground"

@@ -1,4 +1,5 @@
 import { HeaderBackdrop } from '@/components/header-backdrop';
+import { EditCandidateButton } from '@/components/candidate-form/edit-candidate-button';
 import { LockableRegion } from '@/components/profile-lock';
 import { TagsSelector } from '@/components/tags-selector';
 import { Badge } from '@/components/ui/badge';
@@ -68,9 +69,12 @@ export function CandidateSheetHeader({
         )}
 
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold leading-tight">
-            {fullName}
-          </p>
+          <div className="flex items-center gap-1">
+            <p className="text-base font-semibold leading-tight">{fullName}</p>
+            <LockableRegion className="contents">
+              <EditCandidateButton candidate={c} />
+            </LockableRegion>
+          </div>
           {firstRole && (
             <p className="mt-0.5 text-sm text-muted-foreground">
               {firstRole.title}

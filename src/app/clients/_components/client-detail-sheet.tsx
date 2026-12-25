@@ -44,7 +44,7 @@ function ClientDetailSheetContent({
   onEdit,
   onDelete,
 }: ContentProps) {
-  const crm = useClientCrmAccess(client, open);
+  const crm = useClientCrmAccess(client);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

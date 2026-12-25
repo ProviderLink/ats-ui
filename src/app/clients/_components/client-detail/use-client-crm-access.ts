@@ -1,30 +1,25 @@
-import { useApplicationStore, useUserStore } from '@/store';
+import { useUserStore } from '@/store';
 import type { Client } from '@/store/types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-export function useClientCrmAccess(client: Client, open: boolean) {
+/**
+ * CRM access for a client. Any active client can be given access, whether or
+ * not a VA has been hired for them yet.
+ */
+export function useClientCrmAccess(client: Client) {
   const provisionClient = useUserStore(s => s.provisionClient);
   const revokeCrmAccess = useUserStore(s => s.revokeCrmAccess);
   const allUsers = useUserStore(s => s.items);
-  const apps = useApplicationStore(s => s.items);
-  const fetchAppsMerge = useApplicationStore(s => s.fetchScopedMerge);
   const [busy, setBusy] = useState(false);
 
   const crmUser = allUsers.find(
     u => u.clientRef === client._id && u.appAccess?.includes('crm')
   );
 
-  // Hires decide whether access can be provisioned. Merges into the shared
-  // list rather than replacing it, so screens that need the full dataset are
-  // unaffected.
-  useEffect(() => {
-    if (open) void fetchAppsMerge({ clientId: client._id, limit: 9999 });
-  }, [open, client._id, fetchAppsMerge]);
-
-  const hasHiredCandidate = apps.some(
-    a => a.clientId === client._id && a.phase === 'hired'
-  );
+  // The list always holds the signed-in user, so empty means not loaded yet:
+  // offering access then could re-invite a client who already has it.
+  const usersLoaded = allUsers.length > 0;
 
   async function run(action: () => Promise<void>, failure: string) {
     setBusy(true);
@@ -40,7 +35,7 @@ export function useClientCrmAccess(client: Client, open: boolean) {
   return {
     crmUser,
     hasCrmAccess: !!crmUser,
-    canProvision: client.status === 'active' && hasHiredCandidate,
+    canProvision: client.status === 'active' && usersLoaded,
     busy,
     provision: () =>
       run(async () => {

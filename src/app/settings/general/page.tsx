@@ -10,6 +10,7 @@ import { AiSettingsCard } from '../_components/ai-settings-card';
 import { ApplicationConfirmationCard } from '../_components/application-confirmation-card';
 import { DispositionReasonsCard } from '../disposition-reasons/_components/disposition-reasons-card';
 import { EmailSettingsCard } from '../_components/email-settings-card';
+import { EodClientEmailCard } from '../_components/eod-client-email-card';
 import { EmailTemplatesCard } from '../_components/email-templates-card';
 import { PipelineTemplatesCard } from '../_components/pipeline-templates-card';
 import { WorkspaceCard } from '../_components/workspace-card';
@@ -53,6 +54,7 @@ export default function SettingsGeneralPage() {
           <EmailSettingsCard />
           <AiSettingsCard />
           <ApplicationConfirmationCard />
+          <EodClientEmailCard />
         </TabsContent>
         <TabsContent value="pipelines" className="mt-4">
           <PipelineTemplatesCard />

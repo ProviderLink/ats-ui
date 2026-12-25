@@ -1,5 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { Controller, useFormContext } from 'react-hook-form';
 import type { ApplicantFieldsValues } from './applicant-schema';
 import { EnglishProficiencySelect } from './english-proficiency-select';
@@ -8,8 +9,16 @@ import { Field } from './field';
 const optionalNumber = (v: unknown) =>
   v === '' || v === null || v === undefined ? undefined : Number(v);
 
-/** Must render inside a react-hook-form `FormProvider`. */
-export function ApplicantDetailsFields() {
+/**
+ * Must render inside a react-hook-form `FormProvider`. When `editing` an
+ * existing candidate the email is left out, and details an older record may
+ * lack are not marked as required.
+ */
+export function ApplicantDetailsFields({
+  editing = false,
+}: {
+  editing?: boolean;
+}) {
   const {
     register,
     control,
@@ -26,15 +35,22 @@ export function ApplicantDetailsFields() {
           <Input placeholder="e.g. Williams" {...register('lastName')} />
         </Field>
       </div>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Field label="Email" required error={errors.email?.message}>
-          <Input
-            type="email"
-            placeholder="candidate@email.com"
-            {...register('email')}
-          />
-        </Field>
-        <Field label="Phone" required error={errors.phone?.message}>
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-5',
+          !editing && 'sm:grid-cols-2'
+        )}
+      >
+        {!editing && (
+          <Field label="Email" required error={errors.email?.message}>
+            <Input
+              type="email"
+              placeholder="candidate@email.com"
+              {...register('email')}
+            />
+          </Field>
+        )}
+        <Field label="Phone" required={!editing} error={errors.phone?.message}>
           <Input placeholder="+1 (555) 000-0000" {...register('phone')} />
         </Field>
       </div>
@@ -54,7 +70,7 @@ export function ApplicantDetailsFields() {
         </Field>
         <Field
           label="English Proficiency"
-          required
+          required={!editing}
           error={errors.englishProficiency?.message}
         >
           <Controller
@@ -71,7 +87,7 @@ export function ApplicantDetailsFields() {
       </div>
       <Field
         label="City of Residence"
-        required
+        required={!editing}
         error={errors.cityOfResidence?.message}
       >
         <Input

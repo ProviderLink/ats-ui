@@ -15,6 +15,9 @@ export interface AppSettings {
     enabled: boolean;
     templateId: string | null;
   };
+  eodClientEmail?: {
+    enabled: boolean;
+  };
 }
 
 export interface UpdateSettingsDto {
@@ -33,5 +36,8 @@ export interface UpdateSettingsDto {
   applicationConfirmation?: {
     enabled?: boolean;
     templateId?: string | null;
+  };
+  eodClientEmail?: {
+    enabled?: boolean;
   };
 }
