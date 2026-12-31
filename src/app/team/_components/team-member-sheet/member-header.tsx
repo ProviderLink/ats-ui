@@ -33,7 +33,7 @@ export function MemberHeader({ member, onEdit }: MemberHeaderProps) {
   const roles = member.roles ?? [];
   const [resending, setResending] = useState(false);
 
-  // Invites last 24 hours. Until the person sets a password, a fresh link can
+  // Invites last 7 days. Until the person sets a password, a fresh link can
   // be sent from here.
   async function resendInvite() {
     setResending(true);

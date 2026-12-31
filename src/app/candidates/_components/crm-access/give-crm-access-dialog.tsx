@@ -171,7 +171,7 @@ export function GiveCrmAccessDialog({
             <MailIcon className="size-3.5 shrink-0" />
             <span>
               Invite goes to <span className="font-medium text-foreground">{target}</span>.
-              The link works for 24 hours.
+              The link works for 7 days.
             </span>
           </p>
         )}
